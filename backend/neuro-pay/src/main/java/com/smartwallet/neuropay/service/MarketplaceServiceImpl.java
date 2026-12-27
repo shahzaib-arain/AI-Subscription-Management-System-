@@ -32,6 +32,7 @@ public class MarketplaceServiceImpl implements MarketplaceService {
     private final SubscriptionRepository subscriptionRepository;
     private final TransactionRepository transactionRepository;
     private final WalletService walletService;
+    private final StripeService stripeService;
 
     @Override
     public ApiResponse<List<PlanResponse>> getPlans() {
@@ -43,19 +44,20 @@ public class MarketplaceServiceImpl implements MarketplaceService {
 
     @Override
     @Transactional
-    public ApiResponse<SubscriptionResponse> subscribe(User user, Long planId) {
+    public ApiResponse<SubscriptionResponse> subscribe(User user, Long planId, String paymentMethod) {
         Plan plan = planRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Plan not found."));
 
         String description = plan.getMerchant().getName() + " — " + plan.getName();
         walletService.charge(user, plan.getPrice(), "Subscribed to " + description);
+        stripeService.chargeSubscription(user, plan.getPrice(), "NeuroPay Subscription: " + description);
 
         transactionRepository.save(Transaction.builder()
                 .user(user)
                 .merchant(plan.getMerchant())
                 .amount(plan.getPrice())
                 .currency(plan.getCurrency())
-                .description(description + " (Marketplace)")
+                .description(description + " (Wallet & Stripe)")
                 .transactionDate(LocalDateTime.now())
                 .source(TransactionSource.MANUAL)
                 .build());

@@ -10,4 +10,5 @@ import java.util.List;
 public interface WalletTransactionRepository extends JpaRepository<WalletTransaction, Long> {
     List<WalletTransaction> findTop50ByWalletIdOrderByCreatedAtDesc(Long walletId);
     boolean existsByWalletIdAndDescriptionContaining(Long walletId, String text);
+    boolean existsByWalletIdAndExternalRef(Long walletId, String externalRef);
 }

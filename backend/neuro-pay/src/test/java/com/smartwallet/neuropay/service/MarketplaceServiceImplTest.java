@@ -37,6 +37,8 @@ class MarketplaceServiceImplTest {
     private TransactionRepository transactionRepository;
     @Mock
     private WalletService walletService;
+    @Mock
+    private StripeService stripeService;
 
     private MarketplaceServiceImpl marketplaceService;
     private User user;
@@ -46,7 +48,7 @@ class MarketplaceServiceImplTest {
     @BeforeEach
     void setUp() {
         marketplaceService = new MarketplaceServiceImpl(planRepository, subscriptionRepository,
-                transactionRepository, walletService);
+                transactionRepository, walletService, stripeService);
         user = User.builder().id(1L).email("test@example.com").build();
         netflix = Merchant.builder().id(1L).name("Netflix").category("Entertainment").logoEmoji("🎬").build();
         standardPlan = Plan.builder().id(2L).merchant(netflix).name("Standard")

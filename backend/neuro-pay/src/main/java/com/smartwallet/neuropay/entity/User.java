@@ -57,6 +57,10 @@ public class User implements UserDetails {
     /** Expo push token for this device; null until the app registers one. */
     private String pushToken;
 
+    /** Stripe Customer & attached test PaymentMethod IDs for direct card charges. */
+    private String stripeCustomerId;
+    private String stripePaymentMethodId;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 

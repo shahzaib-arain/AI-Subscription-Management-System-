@@ -24,7 +24,11 @@ public class MarketplaceController {
     }
 
     @PostMapping("/plans/{id}/subscribe")
-    public ApiResponse<SubscriptionResponse> subscribe(@AuthenticationPrincipal User user, @PathVariable Long id) {
-        return marketplaceService.subscribe(user, id);
+    public ApiResponse<SubscriptionResponse> subscribe(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "WALLET") String paymentMethod
+    ) {
+        return marketplaceService.subscribe(user, id, paymentMethod);
     }
 }

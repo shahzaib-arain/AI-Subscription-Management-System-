@@ -41,6 +41,8 @@ public class WalletTransaction {
 
     private String description;
 
+    private String externalRef;
+
     private LocalDateTime createdAt;
 
     @PrePersist

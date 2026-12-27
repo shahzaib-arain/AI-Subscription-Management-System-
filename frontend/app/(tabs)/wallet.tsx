@@ -39,8 +39,22 @@ function isInflow(type: string) {
 }
 
 function describeTransaction(item: WalletTransactionData): string {
-  if (item.description) return item.description;
-  return item.type.charAt(0) + item.type.slice(1).toLowerCase();
+  if (!item.description) {
+    return item.type.charAt(0) + item.type.slice(1).toLowerCase();
+  }
+  // Strip raw Stripe session IDs from any legacy rows so UI stays clean
+  return item.description.replace(/\s*\(cs_[^)]+\)/gi, "").replace(/^Stripe top-up$/i, "Stripe Wallet Top-Up");
+}
+
+function getTransactionBadge(item: WalletTransactionData): { label: string; color: string; bg: string } {
+  const desc = (item.description || "").toLowerCase();
+  if (desc.includes("stripe")) {
+    return { label: "Stripe", color: "#8c85ff", bg: "rgba(99, 91, 255, 0.16)" };
+  }
+  if (item.type === "CHARGE" || desc.includes("subscribed")) {
+    return { label: "Subscription", color: "#ff4e83", bg: "rgba(255, 78, 131, 0.14)" };
+  }
+  return { label: "Wallet", color: "#14ed9e", bg: "rgba(20, 237, 158, 0.14)" };
 }
 
 export default function WalletPage() {
@@ -323,15 +337,25 @@ export default function WalletPage() {
               const inflow = isInflow(item.type);
               const Icon = inflow ? TrendingUp : TrendingDown;
               const color = inflow ? "#14ed9e" : "#ff4e83";
+              const badge = getTransactionBadge(item);
               return (
                 <View key={item.id} style={styles.transactionCard}>
-                  <View style={styles.flexRow}>
-                    <View style={[styles.iconBox, { backgroundColor: `${color}1A` }]}>
+                  <View style={[styles.flexRow, { flex: 1, paddingRight: 10 }]}>
+                    <View style={[styles.iconBox, { backgroundColor: `${color}1A`, borderColor: `${color}33`, borderWidth: 1 }]}>
                       <Icon size={18} color={color} />
                     </View>
-                    <View>
-                      <Text style={styles.itemTitle}>{describeTransaction(item)}</Text>
-                      <Text style={styles.itemDate}>{formatTimestamp(item.createdAt)}</Text>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.txTitleRow}>
+                        <Text style={styles.itemTitle} numberOfLines={1}>
+                          {describeTransaction(item)}
+                        </Text>
+                        <View style={[styles.txBadge, { backgroundColor: badge.bg }]}>
+                          <Text style={[styles.txBadgeText, { color: badge.color }]}>{badge.label}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.itemDate}>
+                        {formatTimestamp(item.createdAt)} · Bal ${item.balanceAfter.toFixed(2)}
+                      </Text>
                     </View>
                   </View>
                   <Text style={[styles.amount, { color }]}>
@@ -615,35 +639,52 @@ const styles = StyleSheet.create({
   },
   list: { gap: 12 },
   transactionCard: {
-    backgroundColor: "rgba(35, 36, 47, 0.6)",
-    borderRadius: 16,
-    padding: 16,
+    backgroundColor: "#15161d",
+    borderRadius: 18,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   flexRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
+  },
+  txTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 3,
   },
   itemTitle: {
     color: "#fcfcfc",
     fontSize: 14,
-    fontFamily: "Manrope_600SemiBold",
-    marginBottom: 2,
+    fontFamily: "Manrope_700Bold",
+    flexShrink: 1,
+  },
+  txBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  txBadgeText: {
+    fontSize: 10,
+    fontFamily: "Manrope_800ExtraBold",
   },
   itemDate: {
     color: "#7e828d",
-    fontSize: 12,
-    fontFamily: "Manrope_400Regular",
+    fontSize: 11,
+    fontFamily: "Manrope_500Medium",
   },
   amount: {
-    fontSize: 14,
-    fontFamily: "Manrope_700Bold",
+    fontSize: 15,
+    fontFamily: "Manrope_800ExtraBold",
   },
 
   // Modal Styles

@@ -72,4 +72,10 @@ public class WalletController {
     ) {
         return stripeService.verifyAndCreditSession(user, request.getSessionId());
     }
+
+    @PostMapping("/stripe/setup-test-card")
+    public ApiResponse<String> setupStripeTestCard(@AuthenticationPrincipal User user) {
+        var synced = stripeService.ensureCustomerWithTestCard(user);
+        return ApiResponse.success("Stripe test card attached.", synced.getStripeCustomerId());
+    }
 }

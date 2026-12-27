@@ -75,7 +75,8 @@ public class WalletServiceImpl implements WalletService {
     @Transactional
     public ApiResponse<WalletResponse> depositFromStripe(User user, BigDecimal amount, String sessionId) {
         Wallet wallet = getOrCreateWallet(user);
-        if (walletTransactionRepository.existsByWalletIdAndDescriptionContaining(wallet.getId(), sessionId)) {
+        if (walletTransactionRepository.existsByWalletIdAndExternalRef(wallet.getId(), sessionId)
+                || walletTransactionRepository.existsByWalletIdAndDescriptionContaining(wallet.getId(), sessionId)) {
             return ApiResponse.success("Stripe deposit already credited.", toWalletResponse(wallet));
         }
 
@@ -83,7 +84,7 @@ public class WalletServiceImpl implements WalletService {
         wallet.setBalance(newBalance);
         walletRepository.save(wallet);
 
-        recordLedgerEntry(wallet, WalletTransactionType.DEPOSIT, amount, "Stripe top-up (" + sessionId + ")");
+        recordLedgerEntry(wallet, WalletTransactionType.DEPOSIT, amount, "Stripe Wallet Top-Up", sessionId);
         log.info("User {} deposited {} via Stripe ({}) — new balance {}", user.getEmail(), amount, sessionId, newBalance);
         return ApiResponse.success("Stripe deposit successful.", toWalletResponse(wallet));
     }
@@ -151,12 +152,17 @@ public class WalletServiceImpl implements WalletService {
     }
 
     private void recordLedgerEntry(Wallet wallet, WalletTransactionType type, BigDecimal amount, String description) {
+        recordLedgerEntry(wallet, type, amount, description, null);
+    }
+
+    private void recordLedgerEntry(Wallet wallet, WalletTransactionType type, BigDecimal amount, String description, String externalRef) {
         WalletTransaction entry = WalletTransaction.builder()
                 .wallet(wallet)
                 .type(type)
                 .amount(amount)
                 .balanceAfter(wallet.getBalance())
                 .description(description)
+                .externalRef(externalRef)
                 .build();
         walletTransactionRepository.save(entry);
     }
