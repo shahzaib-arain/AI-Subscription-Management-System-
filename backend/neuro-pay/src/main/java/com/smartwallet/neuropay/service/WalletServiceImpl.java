@@ -178,12 +178,20 @@ public class WalletServiceImpl implements WalletService {
     }
 
     private WalletTransactionResponse toTransactionResponse(WalletTransaction transaction) {
+        String desc = transaction.getDescription() != null ? transaction.getDescription().toLowerCase() : "";
+        String method = (transaction.getExternalRef() != null && transaction.getExternalRef().startsWith("cs_"))
+                || desc.contains("stripe")
+                ? "Stripe Checkout"
+                : ("CHARGE".equals(transaction.getType().name()) ? "NeuroPay Wallet + Stripe" : "NeuroPay Wallet");
+
         return WalletTransactionResponse.builder()
                 .id(transaction.getId())
                 .type(transaction.getType().name())
                 .amount(transaction.getAmount())
                 .balanceAfter(transaction.getBalanceAfter())
                 .description(transaction.getDescription())
+                .externalRef(transaction.getExternalRef())
+                .paymentMethod(method)
                 .createdAt(transaction.getCreatedAt())
                 .build();
     }

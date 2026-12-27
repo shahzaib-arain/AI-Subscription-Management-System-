@@ -130,6 +130,8 @@ export interface WalletTransactionData {
   amount: number;
   balanceAfter: number;
   description: string;
+  externalRef?: string | null;
+  paymentMethod?: string | null;
   createdAt: string;
 }
 

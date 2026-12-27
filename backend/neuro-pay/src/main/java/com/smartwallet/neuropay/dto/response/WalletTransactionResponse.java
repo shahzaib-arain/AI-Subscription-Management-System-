@@ -16,5 +16,7 @@ public class WalletTransactionResponse {
     private BigDecimal amount;
     private BigDecimal balanceAfter;
     private String description;
+    private String externalRef;
+    private String paymentMethod;
     private LocalDateTime createdAt;
 }

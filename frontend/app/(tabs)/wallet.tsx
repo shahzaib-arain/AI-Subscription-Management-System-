@@ -11,6 +11,7 @@ import {
   RefreshControl,
 } from "react-native";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
+import { useRouter } from "expo-router";
 import {
   Plus,
   Lock,
@@ -20,6 +21,7 @@ import {
   TrendingUp,
   TrendingDown,
   ArrowUpRight,
+  ChevronRight,
 } from "lucide-react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
@@ -58,6 +60,7 @@ function getTransactionBadge(item: WalletTransactionData): { label: string; colo
 }
 
 export default function WalletPage() {
+  const router = useRouter();
   const {
     user,
     token,
@@ -339,7 +342,12 @@ export default function WalletPage() {
               const color = inflow ? "#14ed9e" : "#ff4e83";
               const badge = getTransactionBadge(item);
               return (
-                <View key={item.id} style={styles.transactionCard}>
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.transactionCard}
+                  onPress={() => router.push(`/transactions/${item.id}` as any)}
+                  activeOpacity={0.8}
+                >
                   <View style={[styles.flexRow, { flex: 1, paddingRight: 10 }]}>
                     <View style={[styles.iconBox, { backgroundColor: `${color}1A`, borderColor: `${color}33`, borderWidth: 1 }]}>
                       <Icon size={18} color={color} />
@@ -358,10 +366,13 @@ export default function WalletPage() {
                       </Text>
                     </View>
                   </View>
-                  <Text style={[styles.amount, { color }]}>
-                    {inflow ? "+" : "-"}${item.amount.toFixed(2)}
-                  </Text>
-                </View>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={[styles.amount, { color }]}>
+                      {inflow ? "+" : "-"}${item.amount.toFixed(2)}
+                    </Text>
+                    <ChevronRight size={15} color="#7e828d" />
+                  </View>
+                </TouchableOpacity>
               );
             })}
           </View>
