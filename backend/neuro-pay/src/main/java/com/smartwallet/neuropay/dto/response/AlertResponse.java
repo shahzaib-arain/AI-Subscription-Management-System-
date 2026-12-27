@@ -17,6 +17,9 @@ public class AlertResponse {
     private String severity;
     private Long subscriptionId;
     private String subscriptionName;
+    private String websiteUrl;
     private boolean read;
+    private boolean resolved;
+    private String resolutionAction;
     private LocalDateTime createdAt;
 }

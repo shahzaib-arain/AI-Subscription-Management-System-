@@ -36,6 +36,24 @@ public class AlertServiceImpl implements AlertService {
     @Override
     @Transactional
     public ApiResponse<AlertResponse> markAsRead(User user, Long alertId) {
+        Alert alert = getOwnedAlert(user, alertId);
+        alert.setRead(true);
+        alert = alertRepository.save(alert);
+        return ApiResponse.success("Alert marked as read.", toResponse(alert));
+    }
+
+    @Override
+    @Transactional
+    public ApiResponse<AlertResponse> resolveAlert(User user, Long alertId, String action) {
+        Alert alert = getOwnedAlert(user, alertId);
+        alert.setRead(true);
+        alert.setResolved(true);
+        alert.setResolutionAction(action != null && !action.isBlank() ? action : "RESOLVED");
+        alert = alertRepository.save(alert);
+        return ApiResponse.success("Alert updated.", toResponse(alert));
+    }
+
+    private Alert getOwnedAlert(User user, Long alertId) {
         Alert alert = alertRepository.findById(alertId)
                 .orElseThrow(() -> new ResourceNotFoundException("Alert not found."));
 
@@ -44,24 +62,24 @@ public class AlertServiceImpl implements AlertService {
         if (!alert.getUser().getId().equals(user.getId())) {
             throw new ResourceNotFoundException("Alert not found.");
         }
-
-        alert.setRead(true);
-        alert = alertRepository.save(alert);
-        return ApiResponse.success("Alert marked as read.", toResponse(alert));
+        return alert;
     }
 
     private AlertResponse toResponse(Alert alert) {
+        var sub = alert.getSubscription();
+        var merchant = sub != null ? sub.getMerchant() : null;
         return AlertResponse.builder()
                 .id(alert.getId())
                 .type(alert.getType().name())
                 .title(alert.getTitle())
                 .description(alert.getDescription())
                 .severity(alert.getSeverity().name())
-                .subscriptionId(alert.getSubscription() != null ? alert.getSubscription().getId() : null)
-                .subscriptionName(alert.getSubscription() != null && alert.getSubscription().getMerchant() != null
-                        ? alert.getSubscription().getMerchant().getName()
-                        : null)
+                .subscriptionId(sub != null ? sub.getId() : null)
+                .subscriptionName(merchant != null ? merchant.getName() : null)
+                .websiteUrl(merchant != null ? merchant.getWebsiteUrl() : null)
                 .read(alert.isRead())
+                .resolved(alert.isResolved())
+                .resolutionAction(alert.getResolutionAction())
                 .createdAt(alert.getCreatedAt())
                 .build();
     }

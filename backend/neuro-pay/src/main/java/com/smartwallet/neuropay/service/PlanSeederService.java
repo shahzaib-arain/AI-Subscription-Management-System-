@@ -31,6 +31,7 @@ public class PlanSeederService {
 
     @Transactional
     public void seedCatalogIfEmpty() {
+        merchantService.backfillKnownWebsites();
         if (planRepository.count() > 0) {
             return;
         }
@@ -61,6 +62,18 @@ public class PlanSeederService {
         plans.addAll(tiersFor("Google One", "📦", "Storage", BillingCycle.MONTHLY, List.of(
                 new Tier("Basic", "100GB storage", "1.99", true),
                 new Tier("Premium", "2TB storage + VPN", "9.99", false)
+        )));
+        plans.addAll(tiersFor("YouTube Premium", "▶️", "Entertainment", BillingCycle.MONTHLY, List.of(
+                new Tier("Individual", "Ad-free videos & YouTube Music", "13.99", true),
+                new Tier("Family", "Up to 5 family members", "22.99", false)
+        )));
+        plans.addAll(tiersFor("Microsoft 365", "💼", "Productivity", BillingCycle.MONTHLY, List.of(
+                new Tier("Personal", "1TB OneDrive · Office apps", "6.99", true),
+                new Tier("Family", "Up to 6 people · 6TB total", "9.99", false)
+        )));
+        plans.addAll(tiersFor("Notion", "📝", "Productivity", BillingCycle.MONTHLY, List.of(
+                new Tier("Plus", "Unlimited blocks & file uploads", "10.00", true),
+                new Tier("Business", "Advanced workspace & AI tools", "18.00", false)
         )));
 
         planRepository.saveAll(plans);

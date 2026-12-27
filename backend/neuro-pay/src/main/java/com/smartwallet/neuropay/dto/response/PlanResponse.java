@@ -13,6 +13,7 @@ public class PlanResponse {
     private Long id;
     private String merchantName;
     private String logoEmoji;
+    private String websiteUrl;
     private String category;
     private String planName;
     private String description;

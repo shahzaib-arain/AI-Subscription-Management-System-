@@ -12,6 +12,7 @@ interface SubscriptionsContextType {
   resumeSubscription: (id: number) => Promise<void>;
   cancelSubscription: (id: number) => Promise<void>;
   markAlertRead: (id: number) => Promise<void>;
+  resolveAlert: (id: number, action?: string) => Promise<void>;
 }
 
 const SubscriptionsContext = createContext<SubscriptionsContextType | undefined>(undefined);
@@ -82,6 +83,12 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
     setAlerts((prev) => prev.map((a) => (a.id === id ? response.data : a)));
   };
 
+  const resolveAlert = async (id: number, action: string = "RESOLVED") => {
+    if (!token) return;
+    const response = await alertApi.resolveAlert(token, id, action);
+    setAlerts((prev) => prev.map((a) => (a.id === id ? response.data : a)));
+  };
+
   return (
     <SubscriptionsContext.Provider
       value={{
@@ -94,6 +101,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
         resumeSubscription,
         cancelSubscription,
         markAlertRead,
+        resolveAlert,
       }}
     >
       {children}

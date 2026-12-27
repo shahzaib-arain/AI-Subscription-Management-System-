@@ -73,6 +73,23 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     @Transactional
+    public ApiResponse<WalletResponse> depositFromStripe(User user, BigDecimal amount, String sessionId) {
+        Wallet wallet = getOrCreateWallet(user);
+        if (walletTransactionRepository.existsByWalletIdAndDescriptionContaining(wallet.getId(), sessionId)) {
+            return ApiResponse.success("Stripe deposit already credited.", toWalletResponse(wallet));
+        }
+
+        BigDecimal newBalance = wallet.getBalance().add(amount);
+        wallet.setBalance(newBalance);
+        walletRepository.save(wallet);
+
+        recordLedgerEntry(wallet, WalletTransactionType.DEPOSIT, amount, "Stripe top-up (" + sessionId + ")");
+        log.info("User {} deposited {} via Stripe ({}) — new balance {}", user.getEmail(), amount, sessionId, newBalance);
+        return ApiResponse.success("Stripe deposit successful.", toWalletResponse(wallet));
+    }
+
+    @Override
+    @Transactional
     public ApiResponse<WalletResponse> freeze(User user) {
         Wallet wallet = getOrCreateWallet(user);
         wallet.setFrozen(true);

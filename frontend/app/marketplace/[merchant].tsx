@@ -3,6 +3,7 @@ import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { ArrowLeft, Check, Star } from "lucide-react-native";
+import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { marketplaceApi, PlanData } from "../../services/api";
@@ -72,7 +73,7 @@ export default function MerchantPlansPage() {
           <ArrowLeft size={18} color="#7e828d" />
         </TouchableOpacity>
         <Text style={styles.title}>{merchantName}</Text>
-        <View style={{ width: 32 }} />
+        <MerchantLinkButton url={plans[0]?.websiteUrl} merchantName={merchantName} label="View Site" />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>

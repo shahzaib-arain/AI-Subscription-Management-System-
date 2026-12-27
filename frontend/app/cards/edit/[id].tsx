@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ScrollView, KeyboardAvoidingView, Platform
+  Platform, ActivityIndicator, Alert
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import { CreditCard as CardIcon, User, Calendar, Lock } from "lucide-react-native";
 import CreditCard from "../../../components/ui/CreditCard";
+import { useAuth } from "../../../context/AuthContext";
+import { cardsApi } from "../../../services/api";
 
 type FocusedField = "number" | "name" | "expiry" | "cvv" | null;
 
@@ -16,14 +17,54 @@ import KeyboardAvoidingWrapper from "../../../components/KeyboardAvoidingWrapper
 
 export default function EditCardPage() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { token } = useAuth();
 
-  // Pre-fill mock data
-  const [number, setNumber] = useState(id === "1" ? "4242424242424242" : "8899889988998899");
-  const [name, setName] = useState("SHAHZAIB SAJJAD");
-  const [expiry, setExpiry] = useState(id === "1" ? "12/28" : "09/26");
-  const [cvv, setCvv] = useState("123");
+  const [number, setNumber] = useState("");
+  const [name, setName] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [cvv, setCvv] = useState("");
   const [focused, setFocused] = useState<FocusedField>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!token || !id) return;
+    cardsApi.getCards(token).then((res) => {
+      const found = res.data.find((c) => String(c.id) === String(id));
+      if (found) {
+        setNumber(`424242424242${found.last4}`);
+        setName(found.cardholderName);
+        setExpiry(`${found.expiryMonth}/${found.expiryYear}`);
+      }
+    }).catch(() => {});
+  }, [token, id]);
+
+  const handleUpdate = async () => {
+    const digits = number.replace(/\D/g, "");
+    const expDigits = expiry.replace(/\D/g, "");
+    if (digits.length < 4 || expDigits.length !== 4 || !name.trim()) {
+      Alert.alert("Invalid Card", "Please enter card number, cardholder name, and MM/YY expiry.");
+      return;
+    }
+    if (!token || !id) return;
+    setSaving(true);
+    try {
+      const brand = digits.startsWith("4") ? "Visa" : digits.startsWith("5") ? "Mastercard" : "Bank Card";
+      await cardsApi.updateCard(token, Number(id), {
+        brand,
+        last4: digits.slice(-4),
+        expiryMonth: expDigits.slice(0, 2),
+        expiryYear: expDigits.slice(2, 4),
+        cardholderName: name.trim(),
+        colorHex: brand === "Visa" ? "#4e83ff" : "#ffd11a",
+      });
+      router.back();
+    } catch (err: any) {
+      Alert.alert("Error", err?.message || "Failed to update card.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const getValue = (key: FocusedField) => {
     if (key === "number") {
@@ -194,10 +235,11 @@ export default function EditCardPage() {
 
         <TouchableOpacity
           style={styles.cta}
-          onPress={() => router.back()}
+          onPress={handleUpdate}
+          disabled={saving}
           activeOpacity={0.85}
         >
-          <Text style={styles.ctaText}>Update Card</Text>
+          {saving ? <ActivityIndicator color="#0d0e12" /> : <Text style={styles.ctaText}>Update Card</Text>}
         </TouchableOpacity>
 
         <View style={styles.secureRow}>

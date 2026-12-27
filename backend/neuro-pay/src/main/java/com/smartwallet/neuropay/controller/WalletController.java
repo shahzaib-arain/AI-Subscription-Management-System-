@@ -1,10 +1,14 @@
 package com.smartwallet.neuropay.controller;
 
 import com.smartwallet.neuropay.dto.request.DepositRequest;
+import com.smartwallet.neuropay.dto.request.StripeCheckoutRequest;
+import com.smartwallet.neuropay.dto.request.StripeVerifyRequest;
 import com.smartwallet.neuropay.dto.response.ApiResponse;
+import com.smartwallet.neuropay.dto.response.StripeCheckoutResponse;
 import com.smartwallet.neuropay.dto.response.WalletResponse;
 import com.smartwallet.neuropay.dto.response.WalletTransactionResponse;
 import com.smartwallet.neuropay.entity.User;
+import com.smartwallet.neuropay.service.StripeService;
 import com.smartwallet.neuropay.service.WalletService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +27,7 @@ import java.util.List;
 public class WalletController {
 
     private final WalletService walletService;
+    private final StripeService stripeService;
 
     @GetMapping
     public ApiResponse<WalletResponse> getWallet(@AuthenticationPrincipal User user) {
@@ -50,5 +55,21 @@ public class WalletController {
     @GetMapping("/transactions")
     public ApiResponse<List<WalletTransactionResponse>> getTransactions(@AuthenticationPrincipal User user) {
         return walletService.getTransactions(user);
+    }
+
+    @PostMapping("/stripe/checkout-session")
+    public ApiResponse<StripeCheckoutResponse> createStripeCheckout(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody StripeCheckoutRequest request
+    ) {
+        return stripeService.createCheckoutSession(user, request);
+    }
+
+    @PostMapping("/stripe/verify-session")
+    public ApiResponse<WalletResponse> verifyStripeSession(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody StripeVerifyRequest request
+    ) {
+        return stripeService.verifyAndCreditSession(user, request.getSessionId());
     }
 }

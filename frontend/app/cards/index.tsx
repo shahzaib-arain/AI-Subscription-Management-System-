@@ -1,37 +1,39 @@
-import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Pressable } from "react-native";
-import { useRouter } from "expo-router";
+import { useState, useEffect, useCallback } from "react";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Modal, Pressable, ActivityIndicator } from "react-native";
+import { useRouter, useFocusEffect } from "expo-router";
 import Animated, { FadeInUp } from "react-native-reanimated";
-import { Plus, CreditCard as CardIcon, MoreVertical, ShieldCheck, HelpCircle } from "lucide-react-native";
+import { Plus, ShieldCheck, HelpCircle } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../../context/AuthContext";
-
-// Initial mock external funding source cards
-const initialExternalCards = [
-  {
-    id: "ext-1",
-    type: "Visa",
-    last4: "4242",
-    expiry: "12/28",
-    color: "#4e83ff",
-    gradient: ["rgba(78, 131, 255, 0.15)", "#15161d"] as const
-  },
-  {
-    id: "ext-2",
-    type: "Mastercard",
-    last4: "8899",
-    expiry: "09/26",
-    color: "#ffd11a",
-    gradient: ["rgba(255, 209, 26, 0.15)", "#15161d"] as const
-  }
-];
+import { BankCardData, cardsApi } from "../../services/api";
+import BankCardItem from "../../components/ui/BankCardItem";
 
 export default function CardsPage() {
   const router = useRouter();
-  const { user } = useAuth();
-  const [cards, setCards] = useState(initialExternalCards);
-  const [selectedCardId, setSelectedCardId] = useState<string | null>(null);
+  const { user, token } = useAuth();
+  const [cards, setCards] = useState<BankCardData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [virtualExpiry, setVirtualExpiry] = useState("12/31");
+
+  const loadCards = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await cardsApi.getCards(token);
+      setCards(res.data);
+    } catch {
+      // Keep current list on transient failure
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadCards();
+    }, [loadCards])
+  );
 
   useEffect(() => {
     const date = new Date();
@@ -40,11 +42,18 @@ export default function CardsPage() {
     setVirtualExpiry(`${mm}/${yy}`);
   }, []);
 
-  const handleDelete = () => {
-    if (selectedCardId) {
-      setCards(prev => prev.filter(c => c.id !== selectedCardId));
-      setSelectedCardId(null);
-    }
+  const handleDelete = async () => {
+    if (!selectedCardId || !token) return;
+    await cardsApi.deleteCard(token, selectedCardId);
+    setCards((prev) => prev.filter((c) => c.id !== selectedCardId));
+    setSelectedCardId(null);
+  };
+
+  const handleSetDefault = async () => {
+    if (!selectedCardId || !token) return;
+    await cardsApi.setDefault(token, selectedCardId);
+    await loadCards();
+    setSelectedCardId(null);
   };
 
   const handleEdit = () => {
@@ -103,40 +112,23 @@ export default function CardsPage() {
         {/* 2. EXTERNAL FUNDING SOURCES SECTION */}
         <Animated.View entering={FadeInUp.duration(400).delay(200)} style={styles.section}>
           <Text style={styles.sectionHeader}>EXTERNAL FUNDING SOURCES</Text>
-          {cards.length === 0 ? (
+          {loading && cards.length === 0 ? (
+            <ActivityIndicator color="#14ed9e" style={{ marginVertical: 20 }} />
+          ) : cards.length === 0 ? (
             <View style={styles.emptyContainer}>
               <HelpCircle size={24} color="#7e828d" />
               <Text style={styles.emptyText}>No funding sources saved. Add a card to load funds.</Text>
             </View>
           ) : (
-            cards.map((card) => (
-              <View key={card.id} style={styles.cardWrapper}>
-                <LinearGradient
-                  colors={card.gradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[styles.cardItem, { borderColor: "rgba(36, 37, 46, 0.8)", borderWidth: 1 }]}
-                >
-                  <View style={styles.cardHeader}>
-                    <View style={styles.cardTypeContainer}>
-                      <CardIcon size={20} color={card.color} />
-                      <Text style={styles.cardType}>{card.type}</Text>
-                    </View>
-                    <TouchableOpacity style={styles.moreButton} onPress={() => setSelectedCardId(card.id)}>
-                      <MoreVertical size={20} color="#7e828d" />
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={styles.cardDetails}>
-                    <Text style={styles.cardNumber}>•••• •••• •••• {card.last4}</Text>
-                    <View style={styles.expiryContainer}>
-                      <Text style={styles.expiryLabel}>EXP</Text>
-                      <Text style={styles.expiryValue}>{card.expiry}</Text>
-                    </View>
-                  </View>
-                </LinearGradient>
-              </View>
-            ))
+            <View style={{ gap: 14 }}>
+              {cards.map((card) => (
+                <BankCardItem
+                  key={card.id}
+                  card={card}
+                  onMenuPress={() => setSelectedCardId(card.id)}
+                />
+              ))}
+            </View>
           )}
         </Animated.View>
 
@@ -162,6 +154,9 @@ export default function CardsPage() {
             <View style={styles.modalIndicator} />
             <Text style={styles.modalTitle}>Funding Source Options</Text>
             
+            <TouchableOpacity style={styles.modalOption} onPress={handleSetDefault}>
+              <Text style={[styles.modalOptionText, { color: "#14ed9e" }]}>Set as Default</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.modalOption} onPress={handleEdit}>
               <Text style={styles.modalOptionText}>Edit Card Details</Text>
             </TouchableOpacity>

@@ -21,10 +21,12 @@ import {
   TrendingDown,
   ArrowUpRight,
 } from "lucide-react-native";
+import * as WebBrowser from "expo-web-browser";
+import * as Linking from "expo-linking";
 import { useAuth } from "../../context/AuthContext";
 import CreditCard from "../../components/ui/CreditCard";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
-import { WalletTransactionData } from "../../services/api";
+import { walletApi, WalletTransactionData } from "../../services/api";
 import { formatTimestamp } from "../../utils/date";
 
 // Ledger entry types that add money read as "in" (green, up-arrow); every
@@ -44,6 +46,7 @@ function describeTransaction(item: WalletTransactionData): string {
 export default function WalletPage() {
   const {
     user,
+    token,
     wallet,
     walletLoading,
     walletError,
@@ -67,6 +70,7 @@ export default function WalletPage() {
   const [depositModalVisible, setDepositModalVisible] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
   const [isDepositing, setIsDepositing] = useState(false);
+  const [isStripeLoading, setIsStripeLoading] = useState(false);
   const [depositError, setDepositError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -99,6 +103,45 @@ export default function WalletPage() {
       setActionError(err?.message || "Couldn't update your card right now. Please try again.");
     } finally {
       setIsTogglingFreeze(false);
+    }
+  };
+
+  const handleStripeDeposit = async () => {
+    setDepositError(null);
+    const amount = parseFloat(depositAmount);
+    if (isNaN(amount) || amount < 1) {
+      setDepositError("Minimum Stripe top-up is $1.00.");
+      return;
+    }
+    if (!token) return;
+
+    setIsStripeLoading(true);
+    try {
+      const returnUrl = Linking.createURL("wallet");
+      const res = await walletApi.createStripeCheckout(token, amount, returnUrl, returnUrl);
+      const { checkoutUrl, sessionId } = res.data;
+
+      const authResult = await WebBrowser.openAuthSessionAsync(checkoutUrl, returnUrl);
+      if (authResult.type === "success") {
+        await walletApi.verifyStripeSession(token, sessionId);
+        await refreshWallet();
+        setDepositAmount("");
+        setDepositModalVisible(false);
+      } else if (authResult.type === "cancel" || authResult.type === "dismiss") {
+        // Attempt verification in case payment finished right before closing
+        try {
+          await walletApi.verifyStripeSession(token, sessionId);
+          await refreshWallet();
+          setDepositAmount("");
+          setDepositModalVisible(false);
+        } catch {
+          setDepositError("Stripe checkout was cancelled.");
+        }
+      }
+    } catch (err: any) {
+      setDepositError(err?.message || "Stripe checkout failed. Please try again.");
+    } finally {
+      setIsStripeLoading(false);
     }
   };
 
@@ -348,15 +391,30 @@ export default function WalletPage() {
             </View>
 
             <TouchableOpacity
-              style={styles.modalCta}
+              style={[styles.modalCta, { backgroundColor: "#635bff", marginBottom: 10 }]}
+              onPress={handleStripeDeposit}
+              disabled={isStripeLoading || isDepositing}
+            >
+              {isStripeLoading ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <>
+                  <Text style={[styles.modalCtaText, { color: "#ffffff" }]}>Pay with Stripe</Text>
+                  <ArrowUpRight size={18} color="#ffffff" strokeWidth={3} />
+                </>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.modalCta, { backgroundColor: "#14ed9e" }]}
               onPress={handleDeposit}
-              disabled={isDepositing}
+              disabled={isDepositing || isStripeLoading}
             >
               {isDepositing ? (
                 <ActivityIndicator color="#0d0e12" />
               ) : (
                 <>
-                  <Text style={styles.modalCtaText}>Deposit Instantly</Text>
+                  <Text style={styles.modalCtaText}>Deposit Instantly (Sandbox)</Text>
                   <ArrowUpRight size={18} color="#0d0e12" strokeWidth={3} />
                 </>
               )}

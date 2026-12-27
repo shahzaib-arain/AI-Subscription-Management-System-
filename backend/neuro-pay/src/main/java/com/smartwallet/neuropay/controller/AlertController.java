@@ -26,4 +26,13 @@ public class AlertController {
     public ApiResponse<AlertResponse> markRead(@AuthenticationPrincipal User user, @PathVariable Long id) {
         return alertService.markAsRead(user, id);
     }
+
+    @PatchMapping("/{id}/resolve")
+    public ApiResponse<AlertResponse> resolve(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "RESOLVED") String action
+    ) {
+        return alertService.resolveAlert(user, id, action);
+    }
 }

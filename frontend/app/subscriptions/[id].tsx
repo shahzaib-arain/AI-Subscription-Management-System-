@@ -3,6 +3,7 @@ import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp } from "lucide-react-native";
+import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { useAuth } from "../../context/AuthContext";
 import { subscriptionApi, TransactionHistoryEntry } from "../../services/api";
@@ -112,6 +113,12 @@ export default function SubscriptionDetailPage() {
         <View style={[styles.badge, { backgroundColor: `${statusColor(sub.status)}33` }]}>
           <Text style={[styles.badgeText, { color: statusColor(sub.status) }]}>{statusLabel(sub.status)}</Text>
         </View>
+        <MerchantLinkButton
+          url={sub.websiteUrl}
+          merchantName={sub.merchantName}
+          label="View Site"
+          style={{ marginTop: 12 }}
+        />
       </Animated.View>
 
       {/* Info */}

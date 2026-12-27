@@ -46,6 +46,12 @@ public class Alert {
     @Column(nullable = false)
     private boolean read;
 
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    @Builder.Default
+    private boolean resolved = false;
+
+    private String resolutionAction;
+
     private LocalDateTime createdAt;
 
     @PrePersist

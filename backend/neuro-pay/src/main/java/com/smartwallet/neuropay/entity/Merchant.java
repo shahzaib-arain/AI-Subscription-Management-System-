@@ -32,6 +32,9 @@ public class Merchant {
     /** Matches the emoji-as-logo convention already used on the frontend. */
     private String logoEmoji;
 
+    /** Official website URL stored in DB so the app can link users to the site. */
+    private String websiteUrl;
+
     private LocalDateTime createdAt;
 
     @PrePersist

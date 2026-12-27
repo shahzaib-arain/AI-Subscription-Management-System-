@@ -54,3 +54,5 @@ application:
 
   frontend-url: http://localhost:8081   # Your mobile app deep link or web URL
   password-reset-token-expiry: 15      # minutes
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}

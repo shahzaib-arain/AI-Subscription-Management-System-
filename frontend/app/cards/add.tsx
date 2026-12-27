@@ -2,11 +2,15 @@ import { useRouter } from "expo-router";
 import { Calendar, CreditCard as CardIcon, Lock, User } from "lucide-react-native";
 import { useState } from "react";
 import {
+    ActivityIndicator,
+    Alert,
     StyleSheet,
     Text, TextInput, TouchableOpacity,
     View
 } from "react-native";
 import CreditCard from "../../components/ui/CreditCard";
+import { useAuth } from "../../context/AuthContext";
+import { cardsApi } from "../../services/api";
 
 type FocusedField = "number" | "name" | "expiry" | "cvv" | null;
 
@@ -14,11 +18,40 @@ import KeyboardAvoidingWrapper from "../../components/KeyboardAvoidingWrapper";
 
 export default function AddNewCardPage() {
   const router = useRouter();
+  const { token } = useAuth();
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvv, setCvv] = useState("");
   const [focused, setFocused] = useState<FocusedField>(null);
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    const digits = number.replace(/\D/g, "");
+    const expDigits = expiry.replace(/\D/g, "");
+    if (digits.length < 4 || expDigits.length !== 4 || !name.trim()) {
+      Alert.alert("Invalid Card", "Please enter card number, cardholder name, and MM/YY expiry.");
+      return;
+    }
+    if (!token) return;
+    setSaving(true);
+    try {
+      const brand = digits.startsWith("4") ? "Visa" : digits.startsWith("5") ? "Mastercard" : "Bank Card";
+      await cardsApi.addCard(token, {
+        brand,
+        last4: digits.slice(-4),
+        expiryMonth: expDigits.slice(0, 2),
+        expiryYear: expDigits.slice(2, 4),
+        cardholderName: name.trim(),
+        colorHex: brand === "Visa" ? "#4e83ff" : "#ffd11a",
+      });
+      router.back();
+    } catch (err: any) {
+      Alert.alert("Error", err?.message || "Failed to save card.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const getValue = (key: FocusedField) => {
     if (key === "number") {
@@ -178,10 +211,11 @@ export default function AddNewCardPage() {
 
         <TouchableOpacity
           style={styles.cta}
-          onPress={() => router.back()}
+          onPress={handleSave}
+          disabled={saving}
           activeOpacity={0.85}
         >
-          <Text style={styles.ctaText}>Save Card</Text>
+          {saving ? <ActivityIndicator color="#0d0e12" /> : <Text style={styles.ctaText}>Save Card</Text>}
         </TouchableOpacity>
 
         <View style={styles.secureRow}>

@@ -147,6 +147,11 @@ async function authorizedRequest<T>(
   return request<T>(endpoint, { ...options, headers });
 }
 
+export interface StripeCheckoutData {
+  sessionId: string;
+  checkoutUrl: string;
+}
+
 export const walletApi = {
   getWallet: (token: string) => authorizedRequest<WalletData>("/wallet", token),
 
@@ -154,6 +159,18 @@ export const walletApi = {
     authorizedRequest<WalletData>("/wallet/deposit", token, {
       method: "POST",
       body: JSON.stringify({ amount }),
+    }),
+
+  createStripeCheckout: (token: string, amount: number, successUrl?: string, cancelUrl?: string) =>
+    authorizedRequest<StripeCheckoutData>("/wallet/stripe/checkout-session", token, {
+      method: "POST",
+      body: JSON.stringify({ amount, successUrl, cancelUrl }),
+    }),
+
+  verifyStripeSession: (token: string, sessionId: string) =>
+    authorizedRequest<WalletData>("/wallet/stripe/verify-session", token, {
+      method: "POST",
+      body: JSON.stringify({ sessionId }),
     }),
 
   freeze: (token: string) =>
@@ -170,6 +187,7 @@ export interface SubscriptionData {
   id: number;
   merchantName: string;
   logoEmoji: string | null;
+  websiteUrl?: string | null;
   amount: number;
   currency: string;
   billingCycle: string;
@@ -186,7 +204,10 @@ export interface AlertData {
   severity: string;
   subscriptionId: number | null;
   subscriptionName: string | null;
+  websiteUrl?: string | null;
   read: boolean;
+  resolved: boolean;
+  resolutionAction?: string | null;
   createdAt: string;
 }
 
@@ -218,6 +239,55 @@ export const alertApi = {
 
   markRead: (token: string, id: number) =>
     authorizedRequest<AlertData>(`/alerts/${id}/read`, token, { method: "PATCH" }),
+
+  resolveAlert: (token: string, id: number, action: string = "RESOLVED") =>
+    authorizedRequest<AlertData>(`/alerts/${id}/resolve?action=${encodeURIComponent(action)}`, token, {
+      method: "PATCH",
+    }),
+};
+
+export interface BankCardData {
+  id: number;
+  brand: string;
+  last4: string;
+  expiryMonth: string;
+  expiryYear: string;
+  cardholderName: string;
+  defaultCard: boolean;
+  colorHex: string;
+  createdAt: string;
+}
+
+export interface BankCardPayload {
+  brand: string;
+  last4: string;
+  expiryMonth: string;
+  expiryYear: string;
+  cardholderName: string;
+  colorHex?: string;
+  defaultCard?: boolean;
+}
+
+export const cardsApi = {
+  getCards: (token: string) => authorizedRequest<BankCardData[]>("/cards", token),
+
+  addCard: (token: string, payload: BankCardPayload) =>
+    authorizedRequest<BankCardData>("/cards", token, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  updateCard: (token: string, id: number, payload: BankCardPayload) =>
+    authorizedRequest<BankCardData>(`/cards/${id}`, token, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCard: (token: string, id: number) =>
+    authorizedRequest<void>(`/cards/${id}`, token, { method: "DELETE" }),
+
+  setDefault: (token: string, id: number) =>
+    authorizedRequest<BankCardData>(`/cards/${id}/default`, token, { method: "PATCH" }),
 };
 
 export interface UserSettingsData {
@@ -245,6 +315,7 @@ export interface PlanData {
   id: number;
   merchantName: string;
   logoEmoji: string | null;
+  websiteUrl?: string | null;
   category: string | null;
   planName: string;
   description: string | null;

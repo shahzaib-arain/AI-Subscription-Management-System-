@@ -1,30 +1,58 @@
-import { useState } from "react";
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from "react-native";
+import { useState, useMemo } from "react";
+import {
+  ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  RefreshControl,
+  Modal,
+  Pressable,
+} from "react-native";
 import { useRouter } from "expo-router";
-import Animated, { FadeInUp } from "react-native-reanimated";
-import { AlertTriangle, TrendingUp, Eye, Sparkles, Wallet, ChevronRight } from "lucide-react-native";
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Ban,
+  Lock,
+  CheckCircle2,
+  X,
+  ArrowUpRight,
+} from "lucide-react-native";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
+import { useAuth } from "../../context/AuthContext";
 import { AlertData } from "../../services/api";
+import AlertCard from "../../components/ui/AlertCard";
+import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import { formatRelativeTime } from "../../utils/date";
 
-const iconMap: Record<string, typeof TrendingUp> = {
-  PRICE_INCREASE: TrendingUp,
-  FRAUD: AlertTriangle,
-  UNUSED: Eye,
-  NEW_DETECTED: Sparkles,
-  BUDGET_EXCEEDED: Wallet,
-};
+type FilterKey = "ALL" | "UNREAD" | "HIGH" | "RESOLVED";
 
-const colorMap: Record<string, { bg: string; text: string }> = {
-  HIGH: { bg: "rgba(245, 34, 34, 0.15)", text: "#f52222" },
-  MEDIUM: { bg: "rgba(255, 209, 26, 0.15)", text: "#ffd11a" },
-  LOW: { bg: "rgba(20, 237, 158, 0.15)", text: "#14ed9e" },
-};
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: "ALL", label: "All" },
+  { key: "UNREAD", label: "Unread" },
+  { key: "HIGH", label: "High Risk" },
+  { key: "RESOLVED", label: "Resolved" },
+];
 
 export default function AlertsPage() {
   const router = useRouter();
-  const { alerts, loading, error, refresh, markAlertRead } = useSubscriptions();
+  const {
+    alerts,
+    loading,
+    error,
+    refresh,
+    markAlertRead,
+    resolveAlert,
+    cancelSubscription,
+  } = useSubscriptions();
+  const { wallet, freezeWallet } = useAuth();
+
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<FilterKey>("ALL");
+  const [selectedAlert, setSelectedAlert] = useState<AlertData | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -32,12 +60,60 @@ export default function AlertsPage() {
     setRefreshing(false);
   };
 
-  const handlePress = async (alert: AlertData) => {
+  const unreadCount = alerts.filter((a) => !a.read && !a.resolved).length;
+  const highRiskCount = alerts.filter((a) => a.severity === "HIGH" && !a.resolved).length;
+  const resolvedCount = alerts.filter((a) => a.resolved).length;
+
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((a) => {
+      if (filter === "UNREAD") return !a.read && !a.resolved;
+      if (filter === "HIGH") return a.severity === "HIGH" && !a.resolved;
+      if (filter === "RESOLVED") return a.resolved;
+      return true;
+    });
+  }, [alerts, filter]);
+
+  const openAlertDetail = (alert: AlertData) => {
+    setSelectedAlert(alert);
     if (!alert.read) {
       markAlertRead(alert.id).catch(() => {});
     }
-    if (alert.subscriptionId) {
-      router.push(`/subscriptions/${alert.subscriptionId}` as any);
+  };
+
+  const handleDismiss = async (alert: AlertData) => {
+    setActionBusy(true);
+    try {
+      await resolveAlert(alert.id, "DISMISSED");
+      if (selectedAlert?.id === alert.id) {
+        setSelectedAlert(null);
+      }
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleBlockSubscription = async (alert: AlertData) => {
+    if (!alert.subscriptionId) return;
+    setActionBusy(true);
+    try {
+      await cancelSubscription(alert.subscriptionId);
+      await resolveAlert(alert.id, "BLOCKED");
+      setSelectedAlert(null);
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleFreezeCard = async (alert: AlertData) => {
+    setActionBusy(true);
+    try {
+      if (wallet && !wallet.frozen) {
+        await freezeWallet();
+      }
+      await resolveAlert(alert.id, "CARD_FROZEN");
+      setSelectedAlert(null);
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -60,95 +136,280 @@ export default function AlertsPage() {
     );
   }
 
-  const unreadCount = alerts.filter((a) => !a.read).length;
-
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.scrollContent}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#14ed9e" />}
-    >
-      <View style={styles.headerRow}>
-        <Text style={styles.title}>Fraud & Alerts</Text>
-        {unreadCount > 0 && (
-          <View style={styles.badgeCount}>
-            <Text style={styles.badgeText}>{unreadCount} new</Text>
-          </View>
-        )}
-      </View>
-
-      {alerts.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyStateText}>No alerts — everything looks normal.</Text>
+    <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#14ed9e" />}
+      >
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>Fraud & Anomalies</Text>
+          {unreadCount > 0 && (
+            <View style={styles.badgeCount}>
+              <Text style={styles.badgeText}>{unreadCount} new</Text>
+            </View>
+          )}
         </View>
-      ) : (
-        <View style={styles.list}>
-          {alerts.map((alert, i) => {
-            const Icon = iconMap[alert.type] ?? AlertTriangle;
-            const colors = colorMap[alert.severity] ?? colorMap.LOW;
 
+        {/* Risk Summary Banner */}
+        <View style={styles.summaryCard}>
+          <View style={styles.summaryIconBox}>
+            {highRiskCount > 0 ? (
+              <ShieldAlert size={24} color="#f52222" />
+            ) : (
+              <ShieldCheck size={24} color="#14ed9e" />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.summaryTitle}>
+              {highRiskCount > 0
+                ? `${highRiskCount} High-Risk Anomal${highRiskCount === 1 ? "y" : "ies"}`
+                : "Account Shield Active"}
+            </Text>
+            <Text style={styles.summarySub}>
+              {unreadCount} unread · {resolvedCount} resolved
+            </Text>
+          </View>
+        </View>
+
+        {/* Filter Chips */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {FILTERS.map((f) => {
+            const active = filter === f.key;
             return (
-              <Animated.View key={alert.id} entering={FadeInUp.duration(400).delay(i * 100)}>
-                <TouchableOpacity
-                  style={[styles.card, !alert.read && styles.cardUnread]}
-                  onPress={() => handlePress(alert)}
-                >
-                  <View style={styles.cardHeader}>
-                    <View style={styles.flexRow}>
-                      <View style={[styles.iconBox, { backgroundColor: colors.bg }]}>
-                        <Icon size={16} color={colors.text} />
-                      </View>
-                      <View style={styles.cardTextCol}>
-                        <Text style={styles.alertTitle}>{alert.title}</Text>
-                        <Text style={styles.alertDesc}>{alert.description}</Text>
-                      </View>
-                    </View>
-                    <ChevronRight size={16} color="#7e828d" style={{ marginTop: 2 }} />
-                  </View>
-
-                  <View style={styles.cardFooter}>
-                    <Text style={styles.timestamp}>{formatRelativeTime(alert.createdAt)}</Text>
-                    {alert.severity === "HIGH" && (
-                      <TouchableOpacity style={styles.reviewButton} onPress={() => handlePress(alert)}>
-                        <Text style={styles.reviewText}>Review now</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </TouchableOpacity>
-              </Animated.View>
+              <TouchableOpacity
+                key={f.key}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                onPress={() => setFilter(f.key)}
+              >
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>{f.label}</Text>
+              </TouchableOpacity>
             );
           })}
-        </View>
-      )}
-    </ScrollView>
+        </ScrollView>
+
+        {filteredAlerts.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyStateText}>No alerts in this view — everything looks normal.</Text>
+          </View>
+        ) : (
+          <View style={styles.list}>
+            {filteredAlerts.map((alert, i) => (
+              <AlertCard
+                key={alert.id}
+                alert={alert}
+                index={i}
+                onPress={() => openAlertDetail(alert)}
+                onDismiss={() => handleDismiss(alert)}
+              />
+            ))}
+          </View>
+        )}
+      </ScrollView>
+
+      {/* Alert Detail & Action Modal */}
+      <Modal
+        visible={selectedAlert !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedAlert(null)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setSelectedAlert(null)}>
+          <Pressable style={styles.modalSheet} onPress={() => {}}>
+            {selectedAlert && (
+              <>
+                <View style={styles.modalHeader}>
+                  <View style={styles.modalBadge}>
+                    <Text style={styles.modalBadgeText}>
+                      {selectedAlert.severity} RISK · {selectedAlert.type}
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setSelectedAlert(null)} hitSlop={8}>
+                    <X size={20} color="#7e828d" />
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.modalTitle}>{selectedAlert.title}</Text>
+                <Text style={styles.modalTime}>{formatRelativeTime(selectedAlert.createdAt)}</Text>
+                <Text style={styles.modalDesc}>{selectedAlert.description}</Text>
+
+                {selectedAlert.websiteUrl && (
+                  <View style={{ marginTop: 12, alignItems: "flex-start" }}>
+                    <MerchantLinkButton
+                      url={selectedAlert.websiteUrl}
+                      merchantName={selectedAlert.subscriptionName ?? undefined}
+                      label="View Site"
+                    />
+                  </View>
+                )}
+
+                <View style={styles.modalActions}>
+                  {selectedAlert.subscriptionId && (
+                    <TouchableOpacity
+                      style={styles.dangerBtn}
+                      disabled={actionBusy}
+                      onPress={() => handleBlockSubscription(selectedAlert)}
+                    >
+                      <Ban size={16} color="#f52222" />
+                      <Text style={styles.dangerBtnText}>Block Subscription</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {selectedAlert.type === "FRAUD" && (
+                    <TouchableOpacity
+                      style={styles.warnBtn}
+                      disabled={actionBusy}
+                      onPress={() => handleFreezeCard(selectedAlert)}
+                    >
+                      <Lock size={16} color="#ffd11a" />
+                      <Text style={styles.warnBtnText}>Freeze Virtual Card</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {selectedAlert.subscriptionId && (
+                    <TouchableOpacity
+                      style={styles.secondaryBtn}
+                      onPress={() => {
+                        const subId = selectedAlert.subscriptionId;
+                        setSelectedAlert(null);
+                        router.push(`/subscriptions/${subId}` as any);
+                      }}
+                    >
+                      <ArrowUpRight size={16} color="#fcfcfc" />
+                      <Text style={styles.secondaryBtnText}>Open Subscription</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {!selectedAlert.resolved && (
+                    <TouchableOpacity
+                      style={styles.safeBtn}
+                      disabled={actionBusy}
+                      onPress={() => handleDismiss(selectedAlert)}
+                    >
+                      <CheckCircle2 size={16} color="#0d0e12" />
+                      <Text style={styles.safeBtnText}>Mark Safe & Resolve</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#0d0e12" },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 64, paddingBottom: 100 },
   centerContent: { justifyContent: "center", alignItems: "center" },
-  errorState: { paddingHorizontal: 32, gap: 16 },
-  errorStateText: { color: "#7e828d", fontSize: 14, textAlign: "center", fontFamily: "Manrope_500Medium" },
-  retryButton: { backgroundColor: "#14ed9e", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12 },
-  retryButtonText: { color: "#0d0e12", fontSize: 14, fontFamily: "Manrope_700Bold" },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
-  title: { fontSize: 24, fontWeight: "bold", color: "#fcfcfc", fontFamily: "Manrope_800ExtraBold" },
-  badgeCount: { backgroundColor: "rgba(245, 34, 34, 0.2)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  badgeText: { color: "#f52222", fontSize: 12, fontWeight: "bold", fontFamily: "Manrope_700Bold" },
-  emptyState: { backgroundColor: "rgba(35, 36, 47, 0.6)", borderRadius: 16, padding: 32, alignItems: "center" },
-  emptyStateText: { color: "#7e828d", fontSize: 13, fontFamily: "Manrope_400Regular", textAlign: "center" },
+  scrollContent: { padding: 20, paddingTop: 60, paddingBottom: 110 },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  title: { color: "#fcfcfc", fontSize: 28, fontFamily: "Manrope_800ExtraBold", letterSpacing: -0.5 },
+  badgeCount: { backgroundColor: "rgba(20, 237, 158, 0.14)", paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
+  badgeText: { color: "#14ed9e", fontSize: 12, fontFamily: "Manrope_700Bold" },
+  summaryCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: 20,
+    backgroundColor: "#15161d",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    marginBottom: 16,
+  },
+  summaryIconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryTitle: { color: "#fcfcfc", fontSize: 16, fontFamily: "Manrope_700Bold" },
+  summarySub: { color: "#7e828d", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 2 },
+  filterRow: { gap: 8, paddingBottom: 16 },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "#15161d",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+  },
+  filterChipActive: {
+    backgroundColor: "rgba(20, 237, 158, 0.14)",
+    borderColor: "rgba(20, 237, 158, 0.35)",
+  },
+  filterText: { color: "#7e828d", fontSize: 13, fontFamily: "Manrope_600SemiBold" },
+  filterTextActive: { color: "#14ed9e", fontFamily: "Manrope_700Bold" },
   list: { gap: 12 },
-  card: { backgroundColor: "rgba(35, 36, 47, 0.6)", borderRadius: 16, padding: 16 },
-  cardUnread: { borderWidth: 1, borderColor: "rgba(20, 237, 158, 0.2)" },
-  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 },
-  flexRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, flex: 1 },
-  iconBox: { width: 36, height: 36, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  cardTextCol: { flex: 1, paddingRight: 8 },
-  alertTitle: { color: "#fcfcfc", fontSize: 14, fontWeight: "600", marginBottom: 4, fontFamily: "Manrope_600SemiBold" },
-  alertDesc: { color: "#7e828d", fontSize: 12, lineHeight: 18, fontFamily: "Manrope_400Regular" },
-  cardFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  timestamp: { color: "#7e828d", fontSize: 10, fontFamily: "Manrope_400Regular" },
-  reviewButton: { backgroundColor: "#14ed9e", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
-  reviewText: { color: "#0d0e12", fontSize: 11, fontWeight: "bold", fontFamily: "Manrope_700Bold" }
+  emptyState: { padding: 32, alignItems: "center" },
+  emptyStateText: { color: "#7e828d", fontSize: 14, fontFamily: "Manrope_500Medium", textAlign: "center" },
+  errorState: { paddingHorizontal: 32, gap: 16 },
+  errorStateText: { color: "#f52222", fontSize: 14, textAlign: "center", fontFamily: "Manrope_500Medium" },
+  retryButton: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, backgroundColor: "#14ed9e" },
+  retryButtonText: { color: "#0d0e12", fontFamily: "Manrope_700Bold" },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "flex-end" },
+  modalSheet: {
+    backgroundColor: "#15161d",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    padding: 24,
+    paddingBottom: 36,
+    borderTopWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
+  modalBadge: { backgroundColor: "rgba(245, 34, 34, 0.14)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  modalBadgeText: { color: "#f52222", fontSize: 11, fontFamily: "Manrope_800ExtraBold" },
+  modalTitle: { color: "#fcfcfc", fontSize: 20, fontFamily: "Manrope_800ExtraBold" },
+  modalTime: { color: "#7e828d", fontSize: 12, fontFamily: "Manrope_500Medium", marginTop: 4 },
+  modalDesc: { color: "#c2c6d1", fontSize: 14, lineHeight: 22, fontFamily: "Manrope_400Regular", marginTop: 12 },
+  modalActions: { gap: 10, marginTop: 22 },
+  dangerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "rgba(245, 34, 34, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(245, 34, 34, 0.3)",
+  },
+  dangerBtnText: { color: "#f52222", fontSize: 14, fontFamily: "Manrope_700Bold" },
+  warnBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "rgba(255, 209, 26, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 209, 26, 0.3)",
+  },
+  warnBtnText: { color: "#ffd11a", fontSize: 14, fontFamily: "Manrope_700Bold" },
+  secondaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+  secondaryBtnText: { color: "#fcfcfc", fontSize: 14, fontFamily: "Manrope_700Bold" },
+  safeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "#14ed9e",
+  },
+  safeBtnText: { color: "#0d0e12", fontSize: 14, fontFamily: "Manrope_800ExtraBold" },
 });
