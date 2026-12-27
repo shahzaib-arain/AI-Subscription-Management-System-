@@ -50,6 +50,14 @@ function describeTransaction(item: WalletTransactionData): string {
 
 function getTransactionBadge(item: WalletTransactionData): { label: string; color: string; bg: string } {
   const desc = (item.description || "").toLowerCase();
+  if (desc.includes("jazzcash")) return { label: "JazzCash", color: "#ff5c63", bg: "rgba(216, 35, 42, 0.16)" };
+  if (desc.includes("easypaisa")) return { label: "EasyPaisa", color: "#14ed9e", bg: "rgba(0, 168, 89, 0.16)" };
+  if (desc.includes("sadapay")) return { label: "SadaPay", color: "#ff8c73", bg: "rgba(255, 107, 74, 0.16)" };
+  if (desc.includes("nayapay")) return { label: "NayaPay", color: "#ff8547", bg: "rgba(255, 90, 0, 0.16)" };
+  if (desc.includes("hbl") || desc.includes("ubl") || desc.includes("meezan") || desc.includes("mcb")
+      || desc.includes("allied") || desc.includes("alfalah") || desc.includes("askari") || desc.includes("faysal")) {
+    return { label: "Bank", color: "#4e83ff", bg: "rgba(78, 131, 255, 0.16)" };
+  }
   if (desc.includes("stripe")) {
     return { label: "Stripe", color: "#8c85ff", bg: "rgba(99, 91, 255, 0.16)" };
   }
@@ -86,7 +94,6 @@ export default function WalletPage() {
   // Deposit Modal State
   const [depositModalVisible, setDepositModalVisible] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
-  const [isDepositing, setIsDepositing] = useState(false);
   const [isStripeLoading, setIsStripeLoading] = useState(false);
   const [depositError, setDepositError] = useState<string | null>(null);
 
@@ -162,24 +169,15 @@ export default function WalletPage() {
     }
   };
 
-  const handleDeposit = async () => {
+  const handleOpenLocalProviders = () => {
     setDepositError(null);
     const amount = parseFloat(depositAmount);
-    if (isNaN(amount) || amount <= 0) {
-      setDepositError("Please enter a valid positive amount.");
+    if (isNaN(amount) || amount < 1) {
+      setDepositError("Please enter an amount of at least $1.00.");
       return;
     }
-
-    setIsDepositing(true);
-    try {
-      await deposit(amount);
-      setDepositAmount("");
-      setDepositModalVisible(false);
-    } catch (err: any) {
-      setDepositError(err?.message || "Deposit failed. Please try again.");
-    } finally {
-      setIsDepositing(false);
-    }
+    setDepositModalVisible(false);
+    router.push(`/wallet/deposit-local?amount=${amount.toFixed(2)}` as any);
   };
 
   // First load, nothing to show yet — a spinner beats a flash of $0.00.
@@ -390,7 +388,7 @@ export default function WalletPage() {
           <View style={styles.modalContent}>
             <View style={styles.modalIndicator} />
             <Text style={styles.modalTitle}>Deposit Funds</Text>
-            <Text style={styles.modalSubtitle}>Load money onto your virtual card instantly</Text>
+            <Text style={styles.modalSubtitle}>Load money onto your virtual card securely</Text>
 
             {depositError && (
               <View style={styles.modalError}>
@@ -428,7 +426,7 @@ export default function WalletPage() {
             <TouchableOpacity
               style={[styles.modalCta, { backgroundColor: "#635bff", marginBottom: 10 }]}
               onPress={handleStripeDeposit}
-              disabled={isStripeLoading || isDepositing}
+              disabled={isStripeLoading}
             >
               {isStripeLoading ? (
                 <ActivityIndicator color="#ffffff" />
@@ -442,17 +440,11 @@ export default function WalletPage() {
 
             <TouchableOpacity
               style={[styles.modalCta, { backgroundColor: "#14ed9e" }]}
-              onPress={handleDeposit}
-              disabled={isDepositing || isStripeLoading}
+              onPress={handleOpenLocalProviders}
+              disabled={isStripeLoading}
             >
-              {isDepositing ? (
-                <ActivityIndicator color="#0d0e12" />
-              ) : (
-                <>
-                  <Text style={styles.modalCtaText}>Deposit Instantly (Sandbox)</Text>
-                  <ArrowUpRight size={18} color="#0d0e12" strokeWidth={3} />
-                </>
-              )}
+              <Text style={styles.modalCtaText}>Pay with Bank or Wallet</Text>
+              <ArrowUpRight size={18} color="#0d0e12" strokeWidth={3} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -462,7 +454,7 @@ export default function WalletPage() {
                 setDepositError(null);
                 setDepositModalVisible(false);
               }}
-              disabled={isDepositing}
+              disabled={isStripeLoading}
             >
               <Text style={styles.modalCancelText}>Cancel</Text>
             </TouchableOpacity>
@@ -817,5 +809,49 @@ const styles = StyleSheet.create({
     color: "#7e828d",
     fontSize: 14,
     fontFamily: "Manrope_600SemiBold",
+  },
+  pkTabRow: {
+    flexDirection: "row",
+    backgroundColor: "#0d0e12",
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 14,
+    gap: 4,
+  },
+  pkTabBtn: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
+  pkTabBtnActive: { backgroundColor: "#14ed9e" },
+  pkTabText: { color: "#7e828d", fontSize: 12.5, fontFamily: "Manrope_700Bold" },
+  pkTabTextActive: { color: "#0d0e12", fontFamily: "Manrope_800ExtraBold" },
+  providerList: { gap: 10, paddingBottom: 14 },
+  providerCard: {
+    width: 96,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 14,
+    backgroundColor: "#0d0e12",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    gap: 6,
+  },
+  providerName: { color: "#fcfcfc", fontSize: 11, fontFamily: "Manrope_700Bold", textAlign: "center" },
+  pkInput: {
+    backgroundColor: "#0d0e12",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+    color: "#fcfcfc",
+    paddingHorizontal: 14,
+    height: 48,
+    fontSize: 14,
+    fontFamily: "Manrope_600SemiBold",
+    marginBottom: 12,
+  },
+  demoOtpText: {
+    color: "#14ed9e",
+    fontSize: 12,
+    fontFamily: "Manrope_700Bold",
+    textAlign: "center",
+    marginBottom: 8,
   },
 });

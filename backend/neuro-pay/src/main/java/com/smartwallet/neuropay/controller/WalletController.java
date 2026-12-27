@@ -1,13 +1,18 @@
 package com.smartwallet.neuropay.controller;
 
 import com.smartwallet.neuropay.dto.request.DepositRequest;
+import com.smartwallet.neuropay.dto.request.LocalDepositConfirmRequest;
+import com.smartwallet.neuropay.dto.request.LocalDepositInitiateRequest;
 import com.smartwallet.neuropay.dto.request.StripeCheckoutRequest;
 import com.smartwallet.neuropay.dto.request.StripeVerifyRequest;
 import com.smartwallet.neuropay.dto.response.ApiResponse;
+import com.smartwallet.neuropay.dto.response.LocalDepositInitiateResponse;
 import com.smartwallet.neuropay.dto.response.StripeCheckoutResponse;
 import com.smartwallet.neuropay.dto.response.WalletResponse;
 import com.smartwallet.neuropay.dto.response.WalletTransactionResponse;
+import com.smartwallet.neuropay.entity.FundingProvider;
 import com.smartwallet.neuropay.entity.User;
+import com.smartwallet.neuropay.service.LocalWalletGatewayService;
 import com.smartwallet.neuropay.service.StripeService;
 import com.smartwallet.neuropay.service.WalletService;
 import jakarta.validation.Valid;
@@ -28,6 +33,7 @@ public class WalletController {
 
     private final WalletService walletService;
     private final StripeService stripeService;
+    private final LocalWalletGatewayService localWalletGatewayService;
 
     @GetMapping
     public ApiResponse<WalletResponse> getWallet(@AuthenticationPrincipal User user) {
@@ -77,5 +83,26 @@ public class WalletController {
     public ApiResponse<String> setupStripeTestCard(@AuthenticationPrincipal User user) {
         var synced = stripeService.ensureCustomerWithTestCard(user);
         return ApiResponse.success("Stripe test card attached.", synced.getStripeCustomerId());
+    }
+
+    @GetMapping("/funding-providers")
+    public ApiResponse<List<FundingProvider>> getFundingProviders() {
+        return localWalletGatewayService.getPakistaniProviders();
+    }
+
+    @PostMapping("/local/initiate")
+    public ApiResponse<LocalDepositInitiateResponse> initiateLocalDeposit(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody LocalDepositInitiateRequest request
+    ) {
+        return localWalletGatewayService.initiateDeposit(user, request);
+    }
+
+    @PostMapping("/local/confirm")
+    public ApiResponse<WalletResponse> confirmLocalDeposit(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody LocalDepositConfirmRequest request
+    ) {
+        return localWalletGatewayService.confirmDeposit(user, request);
     }
 }

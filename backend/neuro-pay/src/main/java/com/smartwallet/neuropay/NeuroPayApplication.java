@@ -1,5 +1,6 @@
 package com.smartwallet.neuropay;
 
+import com.smartwallet.neuropay.service.FundingProviderSeederService;
 import com.smartwallet.neuropay.service.PlanSeederService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
@@ -16,8 +17,14 @@ public class NeuroPayApplication {
 	}
 
 	@Bean
-	CommandLineRunner seedMarketplaceCatalog(PlanSeederService planSeederService) {
-		return args -> planSeederService.seedCatalogIfEmpty();
+	CommandLineRunner seedMarketplaceCatalog(
+			PlanSeederService planSeederService,
+			FundingProviderSeederService fundingProviderSeederService
+	) {
+		return args -> {
+			planSeederService.seedCatalogIfEmpty();
+			fundingProviderSeederService.seedPakistaniProviders();
+		};
 	}
 
 }

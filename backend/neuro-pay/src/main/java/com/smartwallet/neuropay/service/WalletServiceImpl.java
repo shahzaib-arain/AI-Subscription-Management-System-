@@ -91,6 +91,19 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     @Transactional
+    public ApiResponse<WalletResponse> depositFromLocalGateway(User user, BigDecimal amount, String providerName, String externalRef) {
+        Wallet wallet = getOrCreateWallet(user);
+        BigDecimal newBalance = wallet.getBalance().add(amount);
+        wallet.setBalance(newBalance);
+        walletRepository.save(wallet);
+
+        recordLedgerEntry(wallet, WalletTransactionType.DEPOSIT, amount, providerName + " Top-Up", externalRef);
+        log.info("User {} deposited {} via {} ({}) — new balance {}", user.getEmail(), amount, providerName, externalRef, newBalance);
+        return ApiResponse.success(providerName + " deposit successful.", toWalletResponse(wallet));
+    }
+
+    @Override
+    @Transactional
     public ApiResponse<WalletResponse> freeze(User user) {
         Wallet wallet = getOrCreateWallet(user);
         wallet.setFrozen(true);
@@ -179,10 +192,29 @@ public class WalletServiceImpl implements WalletService {
 
     private WalletTransactionResponse toTransactionResponse(WalletTransaction transaction) {
         String desc = transaction.getDescription() != null ? transaction.getDescription().toLowerCase() : "";
-        String method = (transaction.getExternalRef() != null && transaction.getExternalRef().startsWith("cs_"))
-                || desc.contains("stripe")
-                ? "Stripe Checkout"
-                : ("CHARGE".equals(transaction.getType().name()) ? "NeuroPay Wallet + Stripe" : "NeuroPay Wallet");
+        String method;
+        if ((transaction.getExternalRef() != null && transaction.getExternalRef().startsWith("cs_"))
+                || desc.contains("stripe")) {
+            method = "Stripe Checkout";
+        } else if (desc.contains("jazzcash")) {
+            method = "JazzCash";
+        } else if (desc.contains("easypaisa")) {
+            method = "EasyPaisa";
+        } else if (desc.contains("sadapay")) {
+            method = "SadaPay";
+        } else if (desc.contains("nayapay")) {
+            method = "NayaPay";
+        } else if (desc.contains("hbl") || desc.contains("ubl") || desc.contains("meezan")
+                || desc.contains("mcb") || desc.contains("allied") || desc.contains("alfalah")
+                || desc.contains("askari") || desc.contains("faysal")) {
+            method = transaction.getDescription() != null
+                    ? transaction.getDescription().replace(" Top-Up", "")
+                    : "Pakistani Bank";
+        } else if ("CHARGE".equals(transaction.getType().name())) {
+            method = "NeuroPay Wallet + Stripe";
+        } else {
+            method = "NeuroPay Wallet";
+        }
 
         return WalletTransactionResponse.builder()
                 .id(transaction.getId())

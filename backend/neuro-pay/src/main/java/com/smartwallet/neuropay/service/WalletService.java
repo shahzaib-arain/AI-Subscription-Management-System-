@@ -21,6 +21,8 @@ public interface WalletService {
 
     ApiResponse<WalletResponse> depositFromStripe(User user, BigDecimal amount, String sessionId);
 
+    ApiResponse<WalletResponse> depositFromLocalGateway(User user, BigDecimal amount, String providerName, String externalRef);
+
     ApiResponse<WalletResponse> freeze(User user);
 
     ApiResponse<WalletResponse> unfreeze(User user);

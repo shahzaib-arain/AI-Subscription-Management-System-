@@ -45,6 +45,11 @@ public class BankCard {
     @Builder.Default
     private String colorHex = "#4e83ff";
 
+    @Column(length = 40)
+    private String providerCode;
+
+    private String logoUrl;
+
     private LocalDateTime createdAt;
 
     @PrePersist

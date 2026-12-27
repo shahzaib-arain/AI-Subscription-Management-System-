@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface BankCardRepository extends JpaRepository<BankCard, Long> {
     List<BankCard> findByUserIdOrderByDefaultCardDescCreatedAtDesc(Long userId);
+    boolean existsByUserIdAndBrandAndLast4(Long userId, String brand, String last4);
 }

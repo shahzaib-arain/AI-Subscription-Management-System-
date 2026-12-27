@@ -1,6 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect } from "react";
 import { StyleSheet, Text, TouchableWithoutFeedback, View } from "react-native";
+import MerchantLogo from "./MerchantLogo";
 import Animated, {
     Extrapolation,
     interpolate,
@@ -16,6 +17,10 @@ interface CreditCardProps {
   expiry: string;
   cvv: string;
   focused: "number" | "name" | "expiry" | "cvv" | null;
+  brandName?: string;
+  logoUrl?: string | null;
+  accentColor?: string;
+  networkLabel?: string;
 }
 
 const formatCardNumber = (num: string) => {
@@ -23,7 +28,17 @@ const formatCardNumber = (num: string) => {
   return padded.match(/.{1,4}/g)?.join("  ") || padded;
 };
 
-export default function CreditCard({ number, name, expiry, cvv, focused }: CreditCardProps) {
+export default function CreditCard({
+  number,
+  name,
+  expiry,
+  cvv,
+  focused,
+  brandName = "NeuroPay",
+  logoUrl,
+  accentColor,
+  networkLabel = "VISA",
+}: CreditCardProps) {
   // Flip for CVV
   const flip = useSharedValue(0);
   // 3D tilt
@@ -95,10 +110,14 @@ export default function CreditCard({ number, name, expiry, cvv, focused }: Credi
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.brandRow}>
-                <View style={styles.npDot} />
-                <Text style={styles.brandText}>NeuroPay</Text>
+                {logoUrl ? (
+                  <MerchantLogo logoUrl={logoUrl} size={26} />
+                ) : (
+                  <View style={[styles.npDot, accentColor ? { backgroundColor: accentColor } : undefined]} />
+                )}
+                <Text style={styles.brandText}>{brandName}</Text>
               </View>
-              <Text style={styles.networkLabel}>VISA</Text>
+              <Text style={styles.networkLabel}>{networkLabel}</Text>
             </View>
 
             {/* EMV Chip */}

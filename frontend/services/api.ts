@@ -154,8 +154,53 @@ export interface StripeCheckoutData {
   checkoutUrl: string;
 }
 
+export interface FundingProviderData {
+  id: number;
+  code: string;
+  name: string;
+  providerType: "BANK" | "WALLET";
+  country: string;
+  websiteUrl: string;
+  logoUrl: string;
+  colorHex: string;
+}
+
+export interface LocalDepositInitiateData {
+  requestId: number;
+  providerName: string;
+  maskedAccount: string;
+  demoOtp: string;
+}
+
 export const walletApi = {
   getWallet: (token: string) => authorizedRequest<WalletData>("/wallet", token),
+
+  getFundingProviders: (token: string) =>
+    authorizedRequest<FundingProviderData[]>("/wallet/funding-providers", token),
+
+  initiateLocalDeposit: (
+    token: string,
+    providerCode: string,
+    accountNumber: string,
+    amount: number,
+    cardDetails?: {
+      cardholderName?: string;
+      expiryMonth?: string;
+      expiryYear?: string;
+      cvv?: string;
+      saveCard?: boolean;
+    }
+  ) =>
+    authorizedRequest<LocalDepositInitiateData>("/wallet/local/initiate", token, {
+      method: "POST",
+      body: JSON.stringify({ providerCode, accountNumber, amount, ...cardDetails }),
+    }),
+
+  confirmLocalDeposit: (token: string, requestId: number, otp: string) =>
+    authorizedRequest<WalletData>("/wallet/local/confirm", token, {
+      method: "POST",
+      body: JSON.stringify({ requestId, otp }),
+    }),
 
   deposit: (token: string, amount: number) =>
     authorizedRequest<WalletData>("/wallet/deposit", token, {
