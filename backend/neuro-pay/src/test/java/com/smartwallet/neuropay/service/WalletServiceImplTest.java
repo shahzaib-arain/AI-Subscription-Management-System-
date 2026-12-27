@@ -46,11 +46,11 @@ class WalletServiceImplTest {
 
         Wallet wallet = walletService.createWalletForUser(user);
 
-        assertThat(wallet.getBalance()).isEqualByComparingTo("500.00");
+        assertThat(wallet.getBalance()).isEqualByComparingTo("50000.00");
         assertThat(wallet.isFrozen()).isFalse();
         verify(walletTransactionRepository).save(argThat(entry ->
                 entry.getType() == WalletTransactionType.DEPOSIT
-                        && entry.getAmount().compareTo(new BigDecimal("500.00")) == 0));
+                        && entry.getAmount().compareTo(new BigDecimal("50000.00")) == 0));
     }
 
     @Test

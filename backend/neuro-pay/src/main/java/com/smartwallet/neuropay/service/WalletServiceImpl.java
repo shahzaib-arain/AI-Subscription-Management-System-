@@ -24,10 +24,9 @@ import java.util.List;
 @Slf4j
 public class WalletServiceImpl implements WalletService {
 
-    // Sandbox starting balance for this FYP build — there is no real funding
-    // source yet, so every new wallet opens with a demo balance instead of zero.
-    private static final BigDecimal STARTING_BALANCE = new BigDecimal("500.00");
-    private static final String DEFAULT_CURRENCY = "USD";
+    // Sandbox starting balance in PKR for Pakistani market demo.
+    private static final BigDecimal STARTING_BALANCE = new BigDecimal("50000.00");
+    private static final String DEFAULT_CURRENCY = "PKR";
 
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;

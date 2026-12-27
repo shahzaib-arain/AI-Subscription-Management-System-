@@ -12,6 +12,7 @@ import { subscriptionApi, TransactionHistoryEntry } from "../../services/api";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import { statusColor, statusLabel, cycleSuffix, cycleLabel, FALLBACK_MERCHANT_EMOJI } from "../../utils/subscription";
 import { formatTimestamp } from "../../utils/date";
+import { formatUsd, formatPkrLabel, USD_TO_PKR } from "../../utils/currency";
 
 type ActionKey = "resume" | "pause" | "cancel" | "renew" | "confirm";
 
@@ -106,6 +107,8 @@ export default function SubscriptionDetailPage() {
     );
   }
 
+  const usdAmount = sub.amount / USD_TO_PKR;
+
   const actions: { key: ActionKey; label: string; icon: typeof CheckCircle; color: string }[] = [];
   if (sub.status === "PAUSED" || sub.status === "FLAGGED") {
     actions.push({ key: "resume", label: "Approve", icon: CheckCircle, color: "#14ed9e" });
@@ -146,9 +149,12 @@ export default function SubscriptionDetailPage() {
           {sub.category ?? "Uncategorized"}
         </Text>
         <View style={styles.amountRow}>
-          <Text style={styles.amountText}>${sub.amount.toFixed(2)}</Text>
+          <Text style={styles.amountText}>{formatUsd(usdAmount)}</Text>
           <Text style={styles.cycleText}>/{cycleSuffix(sub.billingCycle)}</Text>
         </View>
+        <Text style={{ color: "#14ed9e", fontSize: 13.5, fontFamily: "Manrope_700Bold", marginTop: -4, marginBottom: 12 }}>
+          {formatPkrLabel(sub.amount)}
+        </Text>
 
         <View style={[styles.badge, { backgroundColor: `${statusColor(sub.status)}33` }]}>
           <Text style={[styles.badgeText, { color: statusColor(sub.status) }]}>{statusLabel(sub.status)}</Text>
@@ -185,7 +191,7 @@ export default function SubscriptionDetailPage() {
               <Text style={styles.reminderTitle}>Upcoming Charge Notice</Text>
             </View>
             <Text style={styles.reminderDesc}>
-              ${sub.amount.toFixed(2)} will be charged on{" "}
+              {formatUsd(usdAmount)} will be charged on{" "}
               {new Date(sub.nextPaymentDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.
               Confirm to continue or cancel before payment is processed.
             </Text>
@@ -267,7 +273,7 @@ export default function SubscriptionDetailPage() {
             ) : (
               <>
                 <RefreshCw size={15} color="#0d0e12" />
-                <Text style={styles.manualRenewText}>Renew Manually Now (${sub.amount.toFixed(2)})</Text>
+                <Text style={styles.manualRenewText}>Renew Manually Now ({formatUsd(usdAmount)})</Text>
               </>
             )}
           </TouchableOpacity>
@@ -290,7 +296,7 @@ export default function SubscriptionDetailPage() {
         <View style={styles.divider} />
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Yearly cost</Text>
-          <Text style={styles.infoValue}>${(sub.amount * 12).toFixed(2)}</Text>
+          <Text style={styles.infoValue}>{formatUsd(usdAmount * 12)}</Text>
         </View>
       </Animated.View>
 
@@ -339,7 +345,7 @@ export default function SubscriptionDetailPage() {
                     </View>
                     <Text style={styles.historyDate}>{formatTimestamp(p.transactionDate)}</Text>
                   </View>
-                  <Text style={styles.historyAmount}>${p.amount.toFixed(2)}</Text>
+                  <Text style={styles.historyAmount}>{formatUsd(p.amount / USD_TO_PKR)}</Text>
                 </View>
                 {i < history.length - 1 && <View style={styles.divider} />}
               </View>

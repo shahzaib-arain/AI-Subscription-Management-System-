@@ -7,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { userApi, cardsApi, UserSettingsData, BankCardData } from "../../services/api";
 import { computeSpendSummary } from "../../utils/subscription";
+import { formatPkr } from "../../utils/currency";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 
@@ -131,7 +132,7 @@ export default function ProfilePage() {
         ) : (
           <View style={styles.budgetRow}>
             <View style={styles.budgetInputWrapper}>
-              <Text style={styles.currencySymbol}>$</Text>
+              <Text style={[styles.currencySymbol, { fontSize: 13 }]}>Rs.</Text>
               <TextInput
                 value={budgetInput}
                 onChangeText={setBudgetInput}

@@ -6,6 +6,7 @@ import { ArrowLeft, TrendingUp } from "lucide-react-native";
 import { useAuth } from "../context/AuthContext";
 import { analyticsApi, SpendAnalyticsData } from "../services/api";
 import { categoryColor } from "../utils/subscription";
+import { formatPkr } from "../utils/currency";
 
 function formatMonthLabel(month: string): string {
   const [year, monthNum] = month.split("-").map(Number);
@@ -77,7 +78,7 @@ export default function AnalyticsPage() {
               <TrendingUp size={16} color="#0d0e12" />
             </View>
             <Text style={styles.heroLabel}>PROJECTED NEXT MONTH</Text>
-            <Text style={styles.heroValue}>${data.projectedNextMonth.toFixed(2)}</Text>
+            <Text style={styles.heroValue}>{formatPkr(data.projectedNextMonth)}</Text>
             <Text style={styles.heroCaption}>Based on your currently active subscriptions</Text>
           </Animated.View>
 
@@ -98,7 +99,7 @@ export default function AnalyticsPage() {
                           <View style={[styles.categoryDot, { backgroundColor: color }]} />
                           <Text style={styles.categoryName}>{c.category}</Text>
                         </View>
-                        <Text style={styles.categoryAmount}>${c.monthlyAmount.toFixed(2)}</Text>
+                        <Text style={styles.categoryAmount}>{formatPkr(c.monthlyAmount)}</Text>
                       </View>
                       <View style={styles.barTrack}>
                         <View style={[styles.barFill, { width: `${widthPct}%`, backgroundColor: color }]} />
@@ -119,7 +120,7 @@ export default function AnalyticsPage() {
                   const heightPct = Math.max((m.totalSpend / maxMonthly) * 100, 4);
                   return (
                     <View key={m.month} style={styles.trendBarColumn}>
-                      <Text style={styles.trendAmount}>${m.totalSpend.toFixed(0)}</Text>
+                      <Text style={styles.trendAmount}>{Math.round(m.totalSpend).toLocaleString()}</Text>
                       <View style={styles.trendBarTrack}>
                         <View style={[styles.trendBarFill, { height: `${heightPct}%` }]} />
                       </View>

@@ -14,11 +14,13 @@ import com.smartwallet.neuropay.mapper.SubscriptionMapper;
 import com.smartwallet.neuropay.repository.PlanRepository;
 import com.smartwallet.neuropay.repository.SubscriptionRepository;
 import com.smartwallet.neuropay.repository.TransactionRepository;
+import com.smartwallet.neuropay.util.CurrencyUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -49,14 +51,15 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .orElseThrow(() -> new ResourceNotFoundException("Plan not found."));
 
         String description = plan.getMerchant().getName() + " — " + plan.getName();
-        walletService.charge(user, plan.getPrice(), "Subscribed to " + description);
-        stripeService.chargeSubscription(user, plan.getPrice(), "NeuroPay Subscription: " + description);
+        BigDecimal chargePkr = CurrencyUtil.toPkrIfUsd(plan.getPrice(), plan.getCurrency());
+        walletService.charge(user, chargePkr, "Subscribed to " + description);
+        stripeService.chargeSubscription(user, chargePkr, "NeuroPay Subscription: " + description);
 
         transactionRepository.save(Transaction.builder()
                 .user(user)
                 .merchant(plan.getMerchant())
-                .amount(plan.getPrice())
-                .currency(plan.getCurrency())
+                .amount(chargePkr)
+                .currency(CurrencyUtil.LOCAL_CURRENCY)
                 .description(description + " (Wallet & Stripe)")
                 .transactionDate(LocalDateTime.now())
                 .source(TransactionSource.MANUAL)
@@ -67,8 +70,8 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .orElseGet(() -> Subscription.builder().user(user).merchant(plan.getMerchant()).build());
 
         subscription.setPlan(plan);
-        subscription.setAmount(plan.getPrice());
-        subscription.setCurrency(plan.getCurrency());
+        subscription.setAmount(chargePkr);
+        subscription.setCurrency(CurrencyUtil.LOCAL_CURRENCY);
         subscription.setBillingCycle(plan.getBillingCycle());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         subscription.setCategory(plan.getMerchant().getCategory());
@@ -95,6 +98,7 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .planName(plan.getName())
                 .description(plan.getDescription())
                 .price(plan.getPrice())
+                .pkrPrice(CurrencyUtil.toPkrIfUsd(plan.getPrice(), plan.getCurrency()))
                 .currency(plan.getCurrency())
                 .billingCycle(plan.getBillingCycle().name())
                 .popular(plan.isPopular())

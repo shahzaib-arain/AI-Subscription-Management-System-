@@ -39,7 +39,7 @@ public class TransactionSeederService {
         rows.addAll(priceIncreaseSeries(user, now, "Adobe CC", "🎨", "Design", "49.99", "54.99", 30, 3));
 
         // A pattern that only started recently — should read as "newly detected."
-        rows.addAll(recurringSeries(user, now, "ChatGPT Plus", "🤖", "AI Tools", "20.00", 2, 30, 5));
+        rows.addAll(recurringSeries(user, now, "ChatGPT", "🤖", "AI Tools", "20.00", 2, 30, 5));
 
         // A subscription nobody has been charged for in a while — should read as "unused."
         rows.addAll(recurringSeries(user, now, "Figma", "✏️", "Design", "15.00", 4, 30, 50));

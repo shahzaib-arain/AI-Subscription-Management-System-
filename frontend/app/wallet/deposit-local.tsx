@@ -18,6 +18,7 @@ import { useAuth } from "../../context/AuthContext";
 import { walletApi, cardsApi, FundingProviderData, BankCardData } from "../../services/api";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 import CreditCard from "../../components/ui/CreditCard";
+import { formatPkr } from "../../utils/currency";
 
 type ProviderTab = "BANK" | "WALLET";
 
@@ -200,7 +201,7 @@ export default function DepositLocalPage() {
         </TouchableOpacity>
         <Text style={styles.title}>{selected ? selected.name : "Bank or Wallet"}</Text>
         <View style={styles.amountPill}>
-          <Text style={styles.amountPillText}>${parsedAmount.toFixed(2)}</Text>
+          <Text style={styles.amountPillText}>{formatPkr(parsedAmount)}</Text>
         </View>
       </View>
 
@@ -347,7 +348,7 @@ export default function DepositLocalPage() {
             <Text style={[styles.selectedSub, { textAlign: "center", marginTop: 10 }]}>
               {selected.name} · Depositing{" "}
               <Text style={{ color: "#14ed9e", fontFamily: "Manrope_800ExtraBold" }}>
-                ${parsedAmount.toFixed(2)}
+                {formatPkr(parsedAmount)}
               </Text>
             </Text>
           </View>
@@ -478,7 +479,7 @@ export default function DepositLocalPage() {
                   <ActivityIndicator color="#0d0e12" />
                 ) : (
                   <>
-                    <Text style={styles.primaryCtaText}>Verify & Deposit ${parsedAmount.toFixed(2)}</Text>
+                    <Text style={styles.primaryCtaText}>Verify & Deposit {formatPkr(parsedAmount)}</Text>
                     <ArrowUpRight size={18} color="#0d0e12" strokeWidth={3} />
                   </>
                 )}

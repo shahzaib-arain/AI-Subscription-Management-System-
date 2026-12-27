@@ -30,6 +30,7 @@ import CreditCard from "../../components/ui/CreditCard";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import { walletApi, WalletTransactionData } from "../../services/api";
 import { formatTimestamp } from "../../utils/date";
+import { formatPkr } from "../../utils/currency";
 
 // Ledger entry types that add money read as "in" (green, up-arrow); every
 // other type reads as "out" (red, down-arrow) — one rule, reused for both
@@ -133,8 +134,8 @@ export default function WalletPage() {
   const handleStripeDeposit = async () => {
     setDepositError(null);
     const amount = parseFloat(depositAmount);
-    if (isNaN(amount) || amount < 1) {
-      setDepositError("Minimum Stripe top-up is $1.00.");
+    if (isNaN(amount) || amount < 150) {
+      setDepositError("Minimum Stripe top-up is Rs. 150.");
       return;
     }
     if (!token) return;
@@ -172,8 +173,8 @@ export default function WalletPage() {
   const handleOpenLocalProviders = () => {
     setDepositError(null);
     const amount = parseFloat(depositAmount);
-    if (isNaN(amount) || amount < 1) {
-      setDepositError("Please enter an amount of at least $1.00.");
+    if (isNaN(amount) || amount < 100) {
+      setDepositError("Please enter an amount of at least Rs. 100.");
       return;
     }
     setDepositModalVisible(false);
@@ -229,7 +230,7 @@ export default function WalletPage() {
       {/* Balance display */}
       <Animated.View entering={FadeInUp.duration(400).delay(100)} style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
-        <Text style={styles.balanceAmount}>${wallet.balance.toFixed(2)}</Text>
+        <Text style={styles.balanceAmount}>{formatPkr(wallet.balance)}</Text>
         <View style={styles.badge}>
           <View style={[styles.dot, { backgroundColor: isFrozen ? "#ff4e83" : "#14ed9e" }]} />
           <Text style={styles.badgeText}>{isFrozen ? "Card Frozen" : "Card Active"}</Text>
@@ -360,13 +361,13 @@ export default function WalletPage() {
                         </View>
                       </View>
                       <Text style={styles.itemDate}>
-                        {formatTimestamp(item.createdAt)} · Bal ${item.balanceAfter.toFixed(2)}
+                        {formatTimestamp(item.createdAt)} · Bal {formatPkr(item.balanceAfter)}
                       </Text>
                     </View>
                   </View>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <Text style={[styles.amount, { color }]}>
-                      {inflow ? "+" : "-"}${item.amount.toFixed(2)}
+                      {inflow ? "+" : "-"}{formatPkr(item.amount)}
                     </Text>
                     <ChevronRight size={15} color="#7e828d" />
                   </View>
@@ -397,10 +398,10 @@ export default function WalletPage() {
             )}
 
             <View style={styles.inputWrapper}>
-              <Text style={styles.currencySymbol}>$</Text>
+              <Text style={[styles.currencySymbol, { fontSize: 18 }]}>Rs.</Text>
               <TextInput
                 style={styles.depositInput}
-                placeholder="0.00"
+                placeholder="0"
                 placeholderTextColor="#4a4d58"
                 keyboardType="numeric"
                 value={depositAmount}
@@ -412,13 +413,13 @@ export default function WalletPage() {
 
             {/* Quick selectors */}
             <View style={styles.quickSelectRow}>
-              {["10", "20", "50", "100"].map((val) => (
+              {["1000", "2500", "5000", "10000"].map((val) => (
                 <TouchableOpacity
                   key={val}
                   style={styles.quickSelectBtn}
                   onPress={() => setDepositAmount(val)}
                 >
-                  <Text style={styles.quickSelectText}>+${val}</Text>
+                  <Text style={styles.quickSelectText}>+{Number(val).toLocaleString()}</Text>
                 </TouchableOpacity>
               ))}
             </View>

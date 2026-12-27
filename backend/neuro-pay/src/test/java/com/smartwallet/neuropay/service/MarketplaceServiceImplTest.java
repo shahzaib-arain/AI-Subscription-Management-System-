@@ -64,7 +64,7 @@ class MarketplaceServiceImplTest {
         SubscriptionResponse response = marketplaceService.subscribe(user, 2L).getData();
 
         assertThat(response.getMerchantName()).isEqualTo("Netflix");
-        assertThat(response.getAmount()).isEqualByComparingTo("15.49");
+        assertThat(response.getAmount()).isEqualByComparingTo("4313.97");
         assertThat(response.getStatus()).isEqualTo("ACTIVE");
     }
 
@@ -82,7 +82,7 @@ class MarketplaceServiceImplTest {
 
         // Same row (id 50), just upgraded — not a second Netflix subscription.
         assertThat(response.getId()).isEqualTo(50L);
-        assertThat(response.getAmount()).isEqualByComparingTo("15.49");
+        assertThat(response.getAmount()).isEqualByComparingTo("4313.97");
         verify(subscriptionRepository, times(1)).save(any());
     }
 
@@ -94,7 +94,7 @@ class MarketplaceServiceImplTest {
 
         marketplaceService.subscribe(user, 2L);
 
-        verify(walletService).charge(eq(user), eq(new BigDecimal("15.49")), contains("Netflix"));
+        verify(walletService).charge(eq(user), eq(new BigDecimal("4313.97")), contains("Netflix"));
     }
 
     @Test
@@ -106,7 +106,7 @@ class MarketplaceServiceImplTest {
         marketplaceService.subscribe(user, 2L);
 
         verify(transactionRepository).save(argThat(t ->
-                t.getMerchant() == netflix && t.getAmount().compareTo(new BigDecimal("15.49")) == 0));
+                t.getMerchant() == netflix && t.getAmount().compareTo(new BigDecimal("4313.97")) == 0));
     }
 
     @Test

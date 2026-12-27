@@ -70,7 +70,7 @@ public class StripeService {
                                     .setQuantity(1L)
                                     .setPriceData(
                                             SessionCreateParams.LineItem.PriceData.builder()
-                                                    .setCurrency("usd")
+                                                    .setCurrency("pkr")
                                                     .setUnitAmount(amountInCents)
                                                     .setProductData(
                                                             SessionCreateParams.LineItem.PriceData.ProductData.builder()
@@ -169,7 +169,7 @@ public class StripeService {
         try {
             PaymentIntentCreateParams params = PaymentIntentCreateParams.builder()
                     .setAmount(amountInCents)
-                    .setCurrency("usd")
+                    .setCurrency("pkr")
                     .setCustomer(syncedUser.getStripeCustomerId())
                     .setPaymentMethod(syncedUser.getStripePaymentMethodId())
                     .setConfirm(true)

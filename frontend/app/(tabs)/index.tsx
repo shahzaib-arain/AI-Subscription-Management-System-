@@ -5,13 +5,14 @@ import { TrendingDown, AlertTriangle, Sparkles, Wallet } from "lucide-react-nati
 import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { computeSpendSummary } from "../../utils/subscription";
+import { formatPkr } from "../../utils/currency";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 
 export default function HomePage() {
   const router = useRouter();
   const { user, wallet, walletLoading } = useAuth();
   const { subscriptions, alerts } = useSubscriptions();
-  const walletBalanceText = wallet ? `$${wallet.balance.toFixed(2)}` : walletLoading ? "…" : "—";
+  const walletBalanceText = wallet ? formatPkr(wallet.balance) : walletLoading ? "…" : "—";
 
   const flaggedCount = alerts.filter((a) => !a.read).length;
   const { activeCount, totalMonthly, savedThisMonth } = computeSpendSummary(subscriptions);
@@ -50,7 +51,7 @@ export default function HomePage() {
           </TouchableOpacity>
         </View>
         <View style={styles.spendRow}>
-          <Text style={styles.totalText}>${totalMonthly.toFixed(2)}</Text>
+          <Text style={styles.totalText}>{formatPkr(totalMonthly)}</Text>
           <Text style={styles.moText}>/mo</Text>
         </View>
 
@@ -87,7 +88,7 @@ export default function HomePage() {
             <TrendingDown size={16} color="#0d0e12" />
           </View>
           <Text style={styles.statLabel}>Saved this month</Text>
-          <Text style={styles.statValue}>${savedThisMonth.toFixed(2)}</Text>
+          <Text style={styles.statValue}>{formatPkr(savedThisMonth)}</Text>
         </View>
         <TouchableOpacity style={styles.statCard} onPress={() => router.push("/(tabs)/alerts")}>
           <View style={[styles.iconBox, { backgroundColor: "rgba(255, 209, 26, 0.2)" }]}>
@@ -141,7 +142,7 @@ export default function HomePage() {
                       </Text>
                     </View>
                   </View>
-                  <Text style={styles.subAmount}>${sub.amount.toFixed(2)}</Text>
+                  <Text style={styles.subAmount}>{formatPkr(sub.amount)}</Text>
                 </TouchableOpacity>
               </Animated.View>
             ))}

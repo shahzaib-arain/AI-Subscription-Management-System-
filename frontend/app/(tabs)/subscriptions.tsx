@@ -14,6 +14,7 @@ import Animated, { FadeInUp } from "react-native-reanimated";
 import { Search, Plus, CreditCard, Sparkles, ChevronRight, RefreshCw } from "lucide-react-native";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { statusColor, statusLabel, cycleSuffix } from "../../utils/subscription";
+import { formatPkr } from "../../utils/currency";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import RenewalCountdown from "../../components/ui/RenewalCountdown";
@@ -259,7 +260,7 @@ export default function SubscriptionsPage() {
                   </View>
 
                   <View style={styles.amountCol}>
-                    <Text style={styles.subAmount}>${sub.amount.toFixed(2)}</Text>
+                    <Text style={styles.subAmount}>{formatPkr(sub.amount)}</Text>
                     <Text style={styles.subCycle}>/{cycleSuffix(sub.billingCycle)}</Text>
                   </View>
                 </TouchableOpacity>
@@ -287,7 +288,7 @@ export default function SubscriptionsPage() {
                       <Text style={styles.subName}>{site.merchantName}</Text>
                     </View>
                     <Text style={styles.subCategory}>
-                      {site.category} · {site.planCount} plan{site.planCount > 1 ? "s" : ""} · From ${site.minPrice.toFixed(2)}
+                      {site.category} · {site.planCount} plan{site.planCount > 1 ? "s" : ""} · From {formatPkr(site.minPrice)}
                     </Text>
                     <View style={{ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <MerchantLinkButton url={site.websiteUrl} merchantName={site.merchantName} label="View Site" />

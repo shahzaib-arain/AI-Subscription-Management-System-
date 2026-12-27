@@ -20,6 +20,7 @@ public class PlanResponse {
     private String planName;
     private String description;
     private BigDecimal price;
+    private BigDecimal pkrPrice;
     private String currency;
     private String billingCycle;
     private boolean popular;

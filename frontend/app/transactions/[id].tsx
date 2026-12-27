@@ -11,6 +11,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import { formatTimestamp } from "../../utils/date";
+import { formatPkr } from "../../utils/currency";
 
 function cleanDescription(desc?: string | null, type?: string): string {
   if (!desc) return type ? type.charAt(0) + type.slice(1).toLowerCase() : "Transaction";
@@ -197,7 +198,7 @@ export default function TransactionInvoicePage() {
 
           <View style={styles.amountBlock}>
             <Text style={[styles.amountText, { color: isInflow ? "#14ed9e" : "#fcfcfc" }]}>
-              {isInflow ? "+" : "-"}${tx.amount.toFixed(2)}
+              {isInflow ? "+" : "-"}{formatPkr(tx.amount)}
             </Text>
             <Text style={styles.descTitle}>{desc}</Text>
             <Text style={styles.invoiceSub}>
@@ -226,7 +227,7 @@ export default function TransactionInvoicePage() {
             </View>
             <View style={styles.row}>
               <Text style={styles.label}>Balance After</Text>
-              <Text style={[styles.value, { color: "#14ed9e" }]}>${tx.balanceAfter.toFixed(2)}</Text>
+              <Text style={[styles.value, { color: "#14ed9e" }]}>{formatPkr(tx.balanceAfter)}</Text>
             </View>
             {tx.externalRef && (
               <View style={styles.row}>

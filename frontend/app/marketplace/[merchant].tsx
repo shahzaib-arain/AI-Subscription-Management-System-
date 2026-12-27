@@ -10,10 +10,12 @@ import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { marketplaceApi, PlanData } from "../../services/api";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import { cycleSuffix, FALLBACK_MERCHANT_EMOJI } from "../../utils/subscription";
+import { formatPkr, formatUsd, USD_TO_PKR } from "../../utils/currency";
 
 export default function MerchantPlansPage() {
   const { merchant } = useLocalSearchParams<{ merchant: string }>();
   const merchantName = decodeURIComponent(merchant ?? "");
+  const resolvedMerchantName = merchantName === "ChatGPT Plus" ? "ChatGPT" : merchantName;
   const router = useRouter();
   const { token, refreshWallet } = useAuth();
   const { subscriptions, refresh: refreshSubscriptions } = useSubscriptions();
@@ -37,10 +39,12 @@ export default function MerchantPlansPage() {
   }, [token]);
 
   const plans = allPlans
-    .filter((p) => p.merchantName === merchantName)
+    .filter((p) => p.merchantName === resolvedMerchantName)
     .sort((a, b) => a.price - b.price);
 
-  const currentSubscription = subscriptions.find((s) => s.merchantName === merchantName);
+  const currentSubscription = subscriptions.find(
+    (s) => s.merchantName === merchantName || s.merchantName === resolvedMerchantName
+  );
 
   const handleSubscribe = async (plan: PlanData) => {
     if (!token) return;
@@ -88,7 +92,7 @@ export default function MerchantPlansPage() {
             {currentSubscription && (
               <View style={styles.currentBanner}>
                 <Text style={styles.currentBannerText}>
-                  You're currently on the ${currentSubscription.amount.toFixed(2)}/mo plan.
+                  You're currently on the {formatPkr(currentSubscription.amount)}/mo plan.
                 </Text>
               </View>
             )}
@@ -106,7 +110,8 @@ export default function MerchantPlansPage() {
 
             <View style={styles.plansList}>
               {plans.map((plan, i) => {
-                const isCurrent = currentSubscription != null && currentSubscription.amount === plan.price;
+                const pkr = plan.pkrPrice ?? plan.price * USD_TO_PKR;
+                const isCurrent = currentSubscription != null && Math.abs(currentSubscription.amount - pkr) < 1;
                 return (
                   <Animated.View key={plan.id} entering={FadeInUp.duration(350).delay(i * 80)}>
                     <View style={[styles.planCard, plan.popular && styles.planCardPopular]}>
@@ -125,8 +130,10 @@ export default function MerchantPlansPage() {
                         </View>
                       </View>
                       <View style={styles.priceRow}>
-                        <Text style={styles.price}>${plan.price.toFixed(2)}</Text>
-                        <Text style={styles.priceCycle}>/{cycleSuffix(plan.billingCycle)}</Text>
+                        <Text style={styles.price}>{formatPkr(plan.pkrPrice ?? plan.price * USD_TO_PKR)}</Text>
+                        <Text style={styles.priceCycle}>
+                          /{cycleSuffix(plan.billingCycle)} ({formatUsd(plan.price)})
+                        </Text>
                       </View>
                       {plan.usageLimits && (
                         <View style={styles.limitsBox}>

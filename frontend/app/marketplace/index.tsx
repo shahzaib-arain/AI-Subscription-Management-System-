@@ -5,6 +5,7 @@ import Animated, { FadeInUp } from "react-native-reanimated";
 import { ArrowLeft, ChevronRight } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 import { marketplaceApi, PlanData } from "../../services/api";
+import { formatPkr, USD_TO_PKR } from "../../utils/currency";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 
 interface MerchantGroup {
@@ -49,9 +50,10 @@ export default function MarketplacePage() {
   const merchants: MerchantGroup[] = useMemo(() => {
     const groups = new Map<string, MerchantGroup>();
     for (const plan of plans) {
+      const pkr = plan.pkrPrice ?? plan.price * USD_TO_PKR;
       const existing = groups.get(plan.merchantName);
       if (existing) {
-        existing.minPrice = Math.min(existing.minPrice, plan.price);
+        existing.minPrice = Math.min(existing.minPrice, pkr);
         existing.planCount += 1;
       } else {
         groups.set(plan.merchantName, {
@@ -59,7 +61,7 @@ export default function MarketplacePage() {
           logoEmoji: plan.logoEmoji,
           logoUrl: plan.logoUrl,
           category: plan.category,
-          minPrice: plan.price,
+          minPrice: pkr,
           planCount: 1,
         });
       }
@@ -112,7 +114,7 @@ export default function MarketplacePage() {
                     </View>
                   </View>
                   <View style={styles.cardRight}>
-                    <Text style={styles.fromPrice}>From ${m.minPrice.toFixed(2)}/mo</Text>
+                    <Text style={styles.fromPrice}>From {formatPkr(m.minPrice)}/mo</Text>
                     <ChevronRight size={16} color="#7e828d" />
                   </View>
                 </TouchableOpacity>

@@ -386,6 +386,7 @@ export interface PlanData {
   planName: string;
   description: string | null;
   price: number;
+  pkrPrice?: number;
   currency: string;
   billingCycle: string;
   popular: boolean;
