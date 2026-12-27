@@ -318,6 +318,8 @@ export interface BankCardData {
   cardholderName: string;
   defaultCard: boolean;
   colorHex: string;
+  providerCode?: string | null;
+  logoUrl?: string | null;
   createdAt: string;
 }
 

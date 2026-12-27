@@ -2,6 +2,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { CreditCard as CardIcon, MoreVertical, Star } from "lucide-react-native";
 import { BankCardData } from "../../services/api";
+import MerchantLogo from "./MerchantLogo";
 
 interface BankCardItemProps {
   card: BankCardData;
@@ -27,7 +28,11 @@ export default function BankCardItem({ card, onMenuPress }: BankCardItemProps) {
     >
       <View style={styles.cardHeader}>
         <View style={styles.cardTypeContainer}>
-          <CardIcon size={20} color={accent} />
+          {card.logoUrl ? (
+            <MerchantLogo logoUrl={card.logoUrl} size={28} />
+          ) : (
+            <CardIcon size={20} color={accent} />
+          )}
           <Text style={styles.cardType}>{card.brand}</Text>
           {card.defaultCard && (
             <View style={styles.defaultBadge}>
@@ -49,9 +54,9 @@ export default function BankCardItem({ card, onMenuPress }: BankCardItemProps) {
           <Text style={styles.value}>{card.cardholderName}</Text>
         </View>
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={styles.label}>EXPIRES</Text>
+          <Text style={styles.label}>{card.expiryMonth === "00" ? "TYPE" : "EXPIRES"}</Text>
           <Text style={styles.value}>
-            {card.expiryMonth}/{card.expiryYear}
+            {card.expiryMonth === "00" ? "WALLET" : `${card.expiryMonth}/${card.expiryYear}`}
           </Text>
         </View>
       </View>

@@ -121,6 +121,15 @@ public class BankCardServiceImpl implements BankCardService {
     }
 
     private BankCardResponse toResponse(BankCard card) {
+        String logo = card.getLogoUrl();
+        if (logo == null || logo.isBlank()) {
+            String b = card.getBrand() != null ? card.getBrand().toLowerCase() : "";
+            if (b.contains("visa")) {
+                logo = "https://www.google.com/s2/favicons?domain=visa.com&sz=128";
+            } else if (b.contains("mastercard")) {
+                logo = "https://www.google.com/s2/favicons?domain=mastercard.com&sz=128";
+            }
+        }
         return BankCardResponse.builder()
                 .id(card.getId())
                 .brand(card.getBrand())
@@ -130,6 +139,8 @@ public class BankCardServiceImpl implements BankCardService {
                 .cardholderName(card.getCardholderName())
                 .defaultCard(card.isDefaultCard())
                 .colorHex(card.getColorHex())
+                .providerCode(card.getProviderCode())
+                .logoUrl(logo)
                 .createdAt(card.getCreatedAt())
                 .build();
     }

@@ -1,13 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, TextInput, ActivityIndicator, Alert as RNAlert } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { Shield, CreditCard, HelpCircle, LogOut, ChevronRight, Settings, BellRing, BellOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
-import { userApi, UserSettingsData } from "../../services/api";
+import { userApi, cardsApi, UserSettingsData, BankCardData } from "../../services/api";
 import { computeSpendSummary } from "../../utils/subscription";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
+import MerchantLogo from "../../components/ui/MerchantLogo";
 
 const menuItems = [
   { icon: Shield, label: "Security & Privacy", color: "#14ed9e", route: null },
@@ -23,6 +24,7 @@ export default function ProfilePage() {
   const { activeCount, totalMonthly, savedThisMonth } = computeSpendSummary(subscriptions);
 
   const [settings, setSettings] = useState<UserSettingsData | null>(null);
+  const [savedCards, setSavedCards] = useState<BankCardData[]>([]);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [budgetInput, setBudgetInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -30,6 +32,13 @@ export default function ProfilePage() {
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   useAutoDismiss(saveError, () => setSaveError(null));
   useAutoDismiss(saveSuccess, () => setSaveSuccess(null));
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) return;
+      cardsApi.getCards(token).then((res) => setSavedCards(res.data)).catch(() => {});
+    }, [token])
+  );
 
   useEffect(() => {
     if (!token) return;
@@ -161,6 +170,45 @@ export default function ProfilePage() {
         </View>
       </Animated.View>
 
+      {/* Saved Cards & Funding Sources */}
+      <Animated.View entering={FadeInUp.duration(400).delay(220)} style={styles.card}>
+        <View style={styles.savedHeader}>
+          <Text style={styles.cardTitle}>Saved Cards & Wallets</Text>
+          <TouchableOpacity onPress={() => router.push("/cards" as any)}>
+            <Text style={styles.manageLink}>Manage</Text>
+          </TouchableOpacity>
+        </View>
+        {savedCards.length === 0 ? (
+          <Text style={styles.cardSubtitle}>No saved funding cards yet.</Text>
+        ) : (
+          <View style={{ gap: 10, marginTop: 10 }}>
+            {savedCards.map((c) => (
+              <TouchableOpacity
+                key={c.id}
+                style={styles.savedRow}
+                onPress={() => router.push("/cards" as any)}
+                activeOpacity={0.8}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <MerchantLogo logoUrl={c.logoUrl} logoEmoji="💳" size={26} />
+                  <View>
+                    <Text style={styles.savedBrand}>{c.brand}</Text>
+                    <Text style={styles.savedMeta}>
+                      •••• {c.last4} · {c.expiryMonth === "00" ? "WALLET" : `${c.expiryMonth}/${c.expiryYear}`}
+                    </Text>
+                  </View>
+                </View>
+                {c.defaultCard && (
+                  <View style={styles.defaultBadge}>
+                    <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </Animated.View>
+
       {/* Menu */}
       <Animated.View entering={FadeInUp.duration(400).delay(250)} style={styles.menuCard}>
         {menuItems.map((item, index) => (
@@ -240,5 +288,24 @@ const styles = StyleSheet.create({
   menuLabel: { color: "#fcfcfc", fontSize: 14, fontWeight: "500", fontFamily: "Manrope_500Medium" },
 
   logoutButton: { backgroundColor: "rgba(245, 34, 34, 0.1)", borderRadius: 16, padding: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  logoutText: { color: "#f52222", fontSize: 14, fontWeight: "600", fontFamily: "Manrope_700Bold" }
+  logoutText: { color: "#f52222", fontSize: 14, fontWeight: "600", fontFamily: "Manrope_700Bold" },
+  savedHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  manageLink: { color: "#14ed9e", fontSize: 13, fontFamily: "Manrope_700Bold" },
+  savedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderRadius: 14,
+    padding: 12,
+  },
+  savedBrand: { color: "#fcfcfc", fontSize: 13.5, fontFamily: "Manrope_700Bold" },
+  savedMeta: { color: "#7e828d", fontSize: 11.5, fontFamily: "Manrope_500Medium", marginTop: 1 },
+  defaultBadge: {
+    backgroundColor: "rgba(20, 237, 158, 0.14)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  defaultBadgeText: { color: "#14ed9e", fontSize: 9.5, fontFamily: "Manrope_800ExtraBold" },
 });

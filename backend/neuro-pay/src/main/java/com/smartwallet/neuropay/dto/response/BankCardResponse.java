@@ -16,5 +16,7 @@ public class BankCardResponse {
     private String cardholderName;
     private boolean defaultCard;
     private String colorHex;
+    private String providerCode;
+    private String logoUrl;
     private LocalDateTime createdAt;
 }

@@ -15,7 +15,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeInUp, FadeInDown } from "react-native-reanimated";
 import { ArrowLeft, Search, ChevronRight, Building2, Smartphone, ShieldCheck, ArrowUpRight, Lock } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
-import { walletApi, FundingProviderData } from "../../services/api";
+import { walletApi, cardsApi, FundingProviderData, BankCardData } from "../../services/api";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 import CreditCard from "../../components/ui/CreditCard";
 
@@ -29,6 +29,7 @@ export default function DepositLocalPage() {
   const parsedAmount = parseFloat(amount || "50") || 50;
 
   const [providers, setProviders] = useState<FundingProviderData[]>([]);
+  const [savedCards, setSavedCards] = useState<BankCardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<ProviderTab>("BANK");
   const [search, setSearch] = useState("");
@@ -50,12 +51,32 @@ export default function DepositLocalPage() {
   useEffect(() => {
     if (!token) return;
     setLoading(true);
-    walletApi
-      .getFundingProviders(token)
-      .then((res) => setProviders(res.data))
+    Promise.all([walletApi.getFundingProviders(token), cardsApi.getCards(token)])
+      .then(([provRes, cardsRes]) => {
+        setProviders(provRes.data);
+        setSavedCards(cardsRes.data);
+      })
       .catch((err) => setErrorMsg(err?.message || "Failed to load banks and wallets."))
       .finally(() => setLoading(false));
   }, [token]);
+
+  const handleSelectSavedCard = (card: BankCardData) => {
+    setErrorMsg(null);
+    const match =
+      providers.find((p) => card.providerCode && p.code === card.providerCode) ||
+      providers.find((p) => p.name.toLowerCase() === card.brand.toLowerCase()) ||
+      providers.find((p) => p.providerType === "BANK");
+    if (!match) return;
+    setSelected(match);
+    setAccountTitle(card.cardholderName || "");
+    if (match.providerType === "BANK" && card.expiryMonth !== "00") {
+      setExpiryInput(`${card.expiryMonth}/${card.expiryYear}`);
+    } else {
+      setExpiryInput("");
+    }
+    setAccountInput("");
+    setCvvInput("");
+  };
 
   const filteredProviders = useMemo(() => {
     return providers.filter((p) => {
@@ -138,7 +159,7 @@ export default function DepositLocalPage() {
               cvv: cvvInput,
               saveCard,
             }
-          : undefined
+          : { saveCard }
       );
       setOtpRequestId(res.data.requestId);
       setDemoOtp(res.data.demoOtp);
@@ -191,6 +212,42 @@ export default function DepositLocalPage() {
 
       {!selected ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* Saved Cards & Wallets Quick Carousel */}
+          {savedCards.length > 0 && (
+            <View style={{ marginBottom: 18 }}>
+              <Text style={styles.savedSectionLabel}>SAVED CARDS & WALLETS</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.savedCarousel}>
+                {savedCards.map((card) => (
+                  <TouchableOpacity
+                    key={card.id}
+                    style={[
+                      styles.savedMiniCard,
+                      { borderColor: card.defaultCard ? "rgba(20, 237, 158, 0.45)" : "rgba(255,255,255,0.08)" },
+                    ]}
+                    onPress={() => handleSelectSavedCard(card)}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.savedMiniTop}>
+                      <MerchantLogo logoUrl={card.logoUrl} logoEmoji="💳" size={22} />
+                      {card.defaultCard && (
+                        <View style={styles.savedDefaultPill}>
+                          <Text style={styles.savedDefaultText}>DEFAULT</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={styles.savedMiniBrand} numberOfLines={1}>
+                      {card.brand}
+                    </Text>
+                    <Text style={styles.savedMiniLast4}>•••• {card.last4}</Text>
+                    <Text style={styles.savedMiniExp}>
+                      {card.expiryMonth === "00" ? "WALLET" : `EXP ${card.expiryMonth}/${card.expiryYear}`}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
           {/* Banks vs Wallets Switcher */}
           <View style={styles.segment}>
             <TouchableOpacity
@@ -328,52 +385,52 @@ export default function DepositLocalPage() {
               </View>
 
               {selected.providerType === "BANK" && (
-                <>
-                  <View style={{ flexDirection: "row", gap: 12 }}>
-                    <View style={[styles.field, { flex: 1 }]}>
-                      <Text style={styles.fieldLabel}>EXPIRY (MM/YY)</Text>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="e.g. 12/28"
-                        placeholderTextColor="#555966"
-                        keyboardType="numeric"
-                        maxLength={5}
-                        value={expiryInput}
-                        onChangeText={(t) => setExpiryInput(formatExpiryInput(t))}
-                        onFocus={() => setFocusedField("expiry")}
-                      />
-                    </View>
-
-                    <View style={[styles.field, { flex: 1 }]}>
-                      <Text style={styles.fieldLabel}>CVV</Text>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="•••"
-                        placeholderTextColor="#555966"
-                        keyboardType="numeric"
-                        secureTextEntry
-                        maxLength={4}
-                        value={cvvInput}
-                        onChangeText={(t) => setCvvInput(t.replace(/\D/g, "").slice(0, 4))}
-                        onFocus={() => setFocusedField("cvv")}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.saveCardRow}>
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
-                      <Lock size={14} color="#14ed9e" />
-                      <Text style={styles.saveCardText}>Save card securely to NeuroPay</Text>
-                    </View>
-                    <Switch
-                      value={saveCard}
-                      onValueChange={setSaveCard}
-                      trackColor={{ false: "#2a2c38", true: "rgba(20, 237, 158, 0.45)" }}
-                      thumbColor={saveCard ? "#14ed9e" : "#7e828d"}
+                <View style={{ flexDirection: "row", gap: 12 }}>
+                  <View style={[styles.field, { flex: 1 }]}>
+                    <Text style={styles.fieldLabel}>EXPIRY (MM/YY)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="e.g. 12/28"
+                      placeholderTextColor="#555966"
+                      keyboardType="numeric"
+                      maxLength={5}
+                      value={expiryInput}
+                      onChangeText={(t) => setExpiryInput(formatExpiryInput(t))}
+                      onFocus={() => setFocusedField("expiry")}
                     />
                   </View>
-                </>
+
+                  <View style={[styles.field, { flex: 1 }]}>
+                    <Text style={styles.fieldLabel}>CVV</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="•••"
+                      placeholderTextColor="#555966"
+                      keyboardType="numeric"
+                      secureTextEntry
+                      maxLength={4}
+                      value={cvvInput}
+                      onChangeText={(t) => setCvvInput(t.replace(/\D/g, "").slice(0, 4))}
+                      onFocus={() => setFocusedField("cvv")}
+                    />
+                  </View>
+                </View>
               )}
+
+              <View style={styles.saveCardRow}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                  <Lock size={14} color="#14ed9e" />
+                  <Text style={styles.saveCardText}>
+                    Save {selected.providerType === "WALLET" ? "wallet" : "card"} securely to NeuroPay
+                  </Text>
+                </View>
+                <Switch
+                  value={saveCard}
+                  onValueChange={setSaveCard}
+                  trackColor={{ false: "#2a2c38", true: "rgba(20, 237, 158, 0.45)" }}
+                  thumbColor={saveCard ? "#14ed9e" : "#7e828d"}
+                />
+              </View>
 
               <TouchableOpacity
                 style={[styles.primaryCta, { backgroundColor: selected.colorHex || "#14ed9e" }]}
@@ -586,4 +643,31 @@ const styles = StyleSheet.create({
     borderColor: "rgba(20, 237, 158, 0.18)",
   },
   saveCardText: { color: "#c2c6d1", fontSize: 12.5, fontFamily: "Manrope_600SemiBold" },
+  savedSectionLabel: {
+    color: "#7e828d",
+    fontSize: 10.5,
+    fontFamily: "Manrope_800ExtraBold",
+    letterSpacing: 0.8,
+    marginBottom: 10,
+  },
+  savedCarousel: { gap: 10 },
+  savedMiniCard: {
+    width: 142,
+    backgroundColor: "#15161d",
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    gap: 4,
+  },
+  savedMiniTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
+  savedDefaultPill: {
+    backgroundColor: "rgba(20, 237, 158, 0.14)",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  savedDefaultText: { color: "#14ed9e", fontSize: 8.5, fontFamily: "Manrope_800ExtraBold" },
+  savedMiniBrand: { color: "#fcfcfc", fontSize: 13, fontFamily: "Manrope_700Bold" },
+  savedMiniLast4: { color: "#9aa0ac", fontSize: 12, fontFamily: "Manrope_600SemiBold" },
+  savedMiniExp: { color: "#6e7382", fontSize: 10.5, fontFamily: "Manrope_500Medium" },
 });

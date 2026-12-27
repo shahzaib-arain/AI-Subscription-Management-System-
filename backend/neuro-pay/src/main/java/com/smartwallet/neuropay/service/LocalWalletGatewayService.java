@@ -82,7 +82,7 @@ public class LocalWalletGatewayService {
                 .cardholderName(request.getCardholderName() != null ? request.getCardholderName().trim() : null)
                 .expiryMonth(request.getExpiryMonth())
                 .expiryYear(request.getExpiryYear())
-                .saveCard(request.isSaveCard() && "BANK".equalsIgnoreCase(provider.getProviderType()))
+                .saveCard(request.isSaveCard())
                 .amount(request.getAmount())
                 .otpCode(otp)
                 .status("PENDING")
@@ -126,23 +126,25 @@ public class LocalWalletGatewayService {
         depositReq.setExternalRef(extRef);
         depositRequestRepository.save(depositReq);
 
-        // Save masked card metadata to bank_cards when requested
-        if (depositReq.isSaveCard()
-                && depositReq.getExpiryMonth() != null
-                && depositReq.getExpiryYear() != null
-                && depositReq.getCardholderName() != null) {
+        // Save masked card/wallet metadata to bank_cards when requested
+        if (depositReq.isSaveCard()) {
             String last4 = depositReq.getAccountNumber().replaceAll("\\D", "");
             if (last4.length() == 4
                     && !bankCardRepository.existsByUserIdAndBrandAndLast4(user.getId(), depositReq.getProviderName(), last4)) {
                 FundingProvider fp = fundingProviderRepository.findByCodeIgnoreCase(depositReq.getProviderCode()).orElse(null);
                 boolean hasCards = !bankCardRepository.findByUserIdOrderByDefaultCardDescCreatedAtDesc(user.getId()).isEmpty();
+                String expMonth = depositReq.getExpiryMonth() != null ? depositReq.getExpiryMonth() : "00";
+                String expYear = depositReq.getExpiryYear() != null ? depositReq.getExpiryYear() : "00";
+                String holder = depositReq.getCardholderName() != null && !depositReq.getCardholderName().isBlank()
+                        ? depositReq.getCardholderName()
+                        : user.getFullName();
                 bankCardRepository.save(BankCard.builder()
                         .user(user)
                         .brand(depositReq.getProviderName())
                         .last4(last4)
-                        .expiryMonth(depositReq.getExpiryMonth())
-                        .expiryYear(depositReq.getExpiryYear())
-                        .cardholderName(depositReq.getCardholderName())
+                        .expiryMonth(expMonth)
+                        .expiryYear(expYear)
+                        .cardholderName(holder)
                         .defaultCard(!hasCards)
                         .colorHex(fp != null && fp.getColorHex() != null ? fp.getColorHex() : "#14ed9e")
                         .providerCode(depositReq.getProviderCode())
