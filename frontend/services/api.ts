@@ -1,7 +1,13 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
 const getBaseUrl = () => {
-  return "http://localhost:8080/api/v1";
+  if (Platform.OS === "web") {
+    return "http://localhost:8080/api/v1";
+  }
+  const hostUri = Constants.expoConfig?.hostUri;
+  const host = hostUri ? hostUri.split(":")[0] : "localhost";
+  return `http://${host}:8080/api/v1`;
 };
 
 export const API_BASE_URL = getBaseUrl();
