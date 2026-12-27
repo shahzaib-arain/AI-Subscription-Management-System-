@@ -193,6 +193,12 @@ export interface SubscriptionData {
   currency: string;
   billingCycle: string;
   nextPaymentDate: string;
+  nextRenewalAt?: string | null;
+  autoRenew: boolean;
+  renewalStatus?: string;
+  planName?: string | null;
+  usageLimits?: string | null;
+  benefits?: string[] | null;
   status: string;
   category: string | null;
 }
@@ -230,6 +236,15 @@ export const subscriptionApi = {
 
   cancel: (token: string, id: number) =>
     authorizedRequest<SubscriptionData>(`/subscriptions/${id}/cancel`, token, { method: "PATCH" }),
+
+  setAutoRenew: (token: string, id: number, enabled: boolean) =>
+    authorizedRequest<SubscriptionData>(`/subscriptions/${id}/auto-renew?enabled=${enabled}`, token, { method: "PATCH" }),
+
+  renew: (token: string, id: number) =>
+    authorizedRequest<SubscriptionData>(`/subscriptions/${id}/renew`, token, { method: "POST" }),
+
+  confirmRenewal: (token: string, id: number) =>
+    authorizedRequest<SubscriptionData>(`/subscriptions/${id}/confirm-renewal`, token, { method: "POST" }),
 
   getHistory: (token: string, id: number) =>
     authorizedRequest<TransactionHistoryEntry[]>(`/subscriptions/${id}/history`, token),
@@ -325,6 +340,8 @@ export interface PlanData {
   currency: string;
   billingCycle: string;
   popular: boolean;
+  usageLimits?: string | null;
+  benefits?: string[] | null;
 }
 
 export const marketplaceApi = {

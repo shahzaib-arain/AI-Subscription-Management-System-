@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Switch } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
-import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp } from "lucide-react-native";
+import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp, RefreshCw, Check, Sparkles, CalendarClock } from "lucide-react-native";
 import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import MerchantLogo from "../../components/ui/MerchantLogo";
+import RenewalCountdown from "../../components/ui/RenewalCountdown";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { useAuth } from "../../context/AuthContext";
 import { subscriptionApi, TransactionHistoryEntry } from "../../services/api";
@@ -12,13 +13,22 @@ import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import { statusColor, statusLabel, cycleSuffix, cycleLabel, FALLBACK_MERCHANT_EMOJI } from "../../utils/subscription";
 import { formatTimestamp } from "../../utils/date";
 
-type ActionKey = "resume" | "pause" | "cancel";
+type ActionKey = "resume" | "pause" | "cancel" | "renew" | "confirm";
 
 export default function SubscriptionDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { token } = useAuth();
-  const { subscriptions, loading, pauseSubscription, resumeSubscription, cancelSubscription } = useSubscriptions();
+  const {
+    subscriptions,
+    loading,
+    pauseSubscription,
+    resumeSubscription,
+    cancelSubscription,
+    setAutoRenew,
+    renewSubscription,
+    confirmRenewal,
+  } = useSubscriptions();
 
   const subscriptionId = Number(id);
   const sub = subscriptions.find((s) => s.id === subscriptionId);
@@ -26,8 +36,11 @@ export default function SubscriptionDetailPage() {
   const [history, setHistory] = useState<TransactionHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [runningAction, setRunningAction] = useState<ActionKey | null>(null);
+  const [togglingAutoRenew, setTogglingAutoRenew] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   useAutoDismiss(actionError, () => setActionError(null));
+  useAutoDismiss(actionSuccess, () => setActionSuccess(null));
 
   useEffect(() => {
     if (!token || !sub) return;
@@ -41,15 +54,35 @@ export default function SubscriptionDetailPage() {
 
   const runAction = async (key: ActionKey) => {
     setActionError(null);
+    setActionSuccess(null);
     setRunningAction(key);
     try {
       if (key === "resume") await resumeSubscription(subscriptionId);
       else if (key === "pause") await pauseSubscription(subscriptionId);
-      else await cancelSubscription(subscriptionId);
+      else if (key === "cancel") await cancelSubscription(subscriptionId);
+      else if (key === "renew") {
+        await renewSubscription(subscriptionId);
+        setActionSuccess("Subscription renewed successfully.");
+      } else if (key === "confirm") {
+        await confirmRenewal(subscriptionId);
+        setActionSuccess("Upcoming renewal confirmed.");
+      }
     } catch (err: any) {
       setActionError(err?.message || "Couldn't update this subscription. Please try again.");
     } finally {
       setRunningAction(null);
+    }
+  };
+
+  const handleToggleAutoRenew = async (val: boolean) => {
+    setActionError(null);
+    setTogglingAutoRenew(true);
+    try {
+      await setAutoRenew(subscriptionId, val);
+    } catch (err: any) {
+      setActionError(err?.message || "Couldn't update auto-renew.");
+    } finally {
+      setTogglingAutoRenew(false);
     }
   };
 
@@ -98,12 +131,20 @@ export default function SubscriptionDetailPage() {
           <Text style={styles.errorBannerText}>{actionError}</Text>
         </Animated.View>
       )}
+      {actionSuccess && (
+        <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutUp.duration(200)} style={styles.successBanner}>
+          <Text style={styles.successBannerText}>{actionSuccess}</Text>
+        </Animated.View>
+      )}
 
       {/* Hero */}
       <Animated.View entering={FadeInUp.duration(400)} style={styles.heroContainer}>
         <MerchantLogo logoUrl={sub.logoUrl} logoEmoji={sub.logoEmoji} size={72} style={{ marginBottom: 12 }} />
         <Text style={styles.subTitle}>{sub.merchantName}</Text>
-        <Text style={styles.subCategory}>{sub.category ?? "Uncategorized"}</Text>
+        <Text style={styles.subCategory}>
+          {sub.planName ? `${sub.planName} Plan · ` : ""}
+          {sub.category ?? "Uncategorized"}
+        </Text>
         <View style={styles.amountRow}>
           <Text style={styles.amountText}>${sub.amount.toFixed(2)}</Text>
           <Text style={styles.cycleText}>/{cycleSuffix(sub.billingCycle)}</Text>
@@ -112,13 +153,126 @@ export default function SubscriptionDetailPage() {
         <View style={[styles.badge, { backgroundColor: `${statusColor(sub.status)}33` }]}>
           <Text style={[styles.badgeText, { color: statusColor(sub.status) }]}>{statusLabel(sub.status)}</Text>
         </View>
-        <MerchantLinkButton
-          url={sub.websiteUrl}
-          merchantName={sub.merchantName}
-          label="View Site"
-          style={{ marginTop: 12 }}
-        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 }}>
+          <MerchantLinkButton
+            url={sub.websiteUrl}
+            merchantName={sub.merchantName}
+            label="View Site"
+          />
+          <TouchableOpacity
+            style={styles.changePlanBtn}
+            onPress={() => router.push(`/marketplace/${encodeURIComponent(sub.merchantName)}` as any)}
+          >
+            <Sparkles size={14} color="#fcfcfc" />
+            <Text style={styles.changePlanText}>View All Plans</Text>
+          </TouchableOpacity>
+        </View>
       </Animated.View>
+
+      {/* Live Renewal Countdown */}
+      {sub.status === "ACTIVE" && (
+        <RenewalCountdown targetDateIso={sub.nextRenewalAt} fallbackDate={sub.nextPaymentDate} />
+      )}
+
+      {/* Pre-Renewal Confirmation Banner (within 3 days) */}
+      {sub.status === "ACTIVE" &&
+        sub.nextPaymentDate &&
+        Math.ceil((new Date(sub.nextPaymentDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) <= 3 &&
+        sub.renewalStatus !== "CONFIRMED" && (
+          <View style={styles.reminderCard}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <CalendarClock size={16} color="#ffd11a" />
+              <Text style={styles.reminderTitle}>Upcoming Charge Notice</Text>
+            </View>
+            <Text style={styles.reminderDesc}>
+              ${sub.amount.toFixed(2)} will be charged on{" "}
+              {new Date(sub.nextPaymentDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.
+              Confirm to continue or cancel before payment is processed.
+            </Text>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+              <TouchableOpacity
+                style={styles.confirmBtn}
+                onPress={() => runAction("confirm")}
+                disabled={runningAction !== null}
+              >
+                <Text style={styles.confirmBtnText}>Confirm & Continue</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.cancelEarlyBtn}
+                onPress={() => runAction("cancel")}
+                disabled={runningAction !== null}
+              >
+                <Text style={styles.cancelEarlyText}>Cancel Before Charge</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+      {/* ChatGPT / Claude-Style Plan, Usage Limits & Benefits */}
+      {(sub.usageLimits || (sub.benefits && sub.benefits.length > 0)) && (
+        <Animated.View entering={FadeInUp.duration(400).delay(80)} style={styles.planDetailsCard}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 10 }}>
+            <Sparkles size={15} color="#14ed9e" />
+            <Text style={styles.planDetailsHeader}>
+              {sub.planName ? `${sub.planName} Plan Benefits & Limits` : "Plan Details"}
+            </Text>
+          </View>
+          {sub.usageLimits && (
+            <View style={styles.limitsBox}>
+              <Text style={styles.limitsLabel}>USAGE LIMITS</Text>
+              <Text style={styles.limitsValue}>{sub.usageLimits}</Text>
+            </View>
+          )}
+          {sub.benefits && sub.benefits.length > 0 && (
+            <View style={{ gap: 8, marginTop: 10 }}>
+              {sub.benefits.map((b, idx) => (
+                <View key={idx} style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+                  <Check size={14} color="#14ed9e" style={{ marginTop: 2 }} />
+                  <Text style={styles.benefitItem}>{b}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </Animated.View>
+      )}
+
+      {/* Renewal Management (Auto-Renew + Manual Renew) */}
+      {sub.status !== "CANCELLED" && (
+        <Animated.View entering={FadeInUp.duration(400).delay(95)} style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={styles.infoLabel}>Automatic Renewal</Text>
+              <Text style={{ color: "#7e828d", fontSize: 11.5, fontFamily: "Manrope_400Regular", marginTop: 2 }}>
+                {sub.autoRenew
+                  ? "Automatically charges your wallet & Stripe on renewal date"
+                  : "Manual mode — pauses until you tap Renew Now"}
+              </Text>
+            </View>
+            <Switch
+              value={sub.autoRenew}
+              onValueChange={handleToggleAutoRenew}
+              disabled={togglingAutoRenew}
+              trackColor={{ false: "#2a2c38", true: "rgba(20, 237, 158, 0.45)" }}
+              thumbColor={sub.autoRenew ? "#14ed9e" : "#7e828d"}
+            />
+          </View>
+          <View style={styles.divider} />
+          <TouchableOpacity
+            style={styles.manualRenewBtn}
+            onPress={() => runAction("renew")}
+            disabled={runningAction !== null}
+          >
+            {runningAction === "renew" ? (
+              <ActivityIndicator size="small" color="#0d0e12" />
+            ) : (
+              <>
+                <RefreshCw size={15} color="#0d0e12" />
+                <Text style={styles.manualRenewText}>Renew Manually Now (${sub.amount.toFixed(2)})</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </Animated.View>
+      )}
 
       {/* Info */}
       <Animated.View entering={FadeInUp.duration(400).delay(100)} style={styles.infoCard}>
@@ -215,6 +369,72 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   errorBannerText: { color: "#ff4e83", fontSize: 13, fontFamily: "Manrope_500Medium", textAlign: "center" },
+  successBanner: {
+    backgroundColor: "rgba(20, 237, 158, 0.14)",
+    borderWidth: 1,
+    borderColor: "#14ed9e",
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+  },
+  successBannerText: { color: "#14ed9e", fontSize: 13, fontFamily: "Manrope_600SemiBold", textAlign: "center" },
+  reminderCard: {
+    backgroundColor: "rgba(255, 209, 26, 0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 209, 26, 0.35)",
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+  },
+  reminderTitle: { color: "#ffd11a", fontSize: 14, fontFamily: "Manrope_800ExtraBold" },
+  reminderDesc: { color: "#d5d8e0", fontSize: 13, lineHeight: 19, fontFamily: "Manrope_400Regular" },
+  confirmBtn: {
+    flex: 1,
+    backgroundColor: "#14ed9e",
+    paddingVertical: 11,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  confirmBtnText: { color: "#0d0e12", fontSize: 12.5, fontFamily: "Manrope_800ExtraBold" },
+  cancelEarlyBtn: {
+    flex: 1,
+    backgroundColor: "rgba(245, 34, 34, 0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(245, 34, 34, 0.35)",
+    paddingVertical: 11,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  cancelEarlyText: { color: "#f52222", fontSize: 12.5, fontFamily: "Manrope_700Bold" },
+  planDetailsCard: {
+    backgroundColor: "#15161d",
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    marginBottom: 16,
+  },
+  planDetailsHeader: { color: "#fcfcfc", fontSize: 14, fontFamily: "Manrope_700Bold" },
+  limitsBox: {
+    backgroundColor: "rgba(20, 237, 158, 0.08)",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(20, 237, 158, 0.2)",
+  },
+  limitsLabel: { color: "#14ed9e", fontSize: 10, fontFamily: "Manrope_800ExtraBold", letterSpacing: 0.7 },
+  limitsValue: { color: "#fcfcfc", fontSize: 13, fontFamily: "Manrope_600SemiBold", marginTop: 3 },
+  benefitItem: { flex: 1, color: "#c2c6d1", fontSize: 13, lineHeight: 19, fontFamily: "Manrope_500Medium" },
+  manualRenewBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#14ed9e",
+    paddingVertical: 13,
+    borderRadius: 14,
+  },
+  manualRenewText: { color: "#0d0e12", fontSize: 13.5, fontFamily: "Manrope_800ExtraBold" },
 
   heroContainer: { alignItems: "center", marginBottom: 32 },
   logoBox: { width: 64, height: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", marginBottom: 12 },
@@ -225,6 +445,18 @@ const styles = StyleSheet.create({
   cycleText: { color: "#7e828d", fontSize: 12, marginBottom: 6, fontFamily: "Manrope_400Regular" },
   badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   badgeText: { fontSize: 12, fontWeight: "600", fontFamily: "Manrope_700Bold" },
+  changePlanBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+  },
+  changePlanText: { color: "#fcfcfc", fontSize: 13, fontFamily: "Manrope_700Bold" },
 
   infoCard: { backgroundColor: "rgba(35, 36, 47, 0.6)", borderRadius: 16, padding: 16, marginBottom: 24 },
   infoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },

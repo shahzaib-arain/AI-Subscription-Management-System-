@@ -66,12 +66,18 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .findByUserIdAndMerchantId(user.getId(), plan.getMerchant().getId())
                 .orElseGet(() -> Subscription.builder().user(user).merchant(plan.getMerchant()).build());
 
+        subscription.setPlan(plan);
         subscription.setAmount(plan.getPrice());
         subscription.setCurrency(plan.getCurrency());
         subscription.setBillingCycle(plan.getBillingCycle());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         subscription.setCategory(plan.getMerchant().getCategory());
+        subscription.setAutoRenew(true);
+        subscription.setRenewalStatus("ACTIVE");
+        subscription.setReminder3dSentAt(null);
+        subscription.setReminder1dSentAt(null);
         subscription.setNextPaymentDate(LocalDate.now().plusDays(plan.getBillingCycle().lengthInDays()));
+        subscription.setNextRenewalAt(LocalDateTime.now().plusDays(plan.getBillingCycle().lengthInDays()));
         subscription = subscriptionRepository.save(subscription);
 
         log.info("User {} subscribed to {} for {}", user.getEmail(), description, plan.getPrice());
@@ -92,6 +98,8 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .currency(plan.getCurrency())
                 .billingCycle(plan.getBillingCycle().name())
                 .popular(plan.isPopular())
+                .usageLimits(plan.getUsageLimits())
+                .benefits(plan.getBenefits() != null ? List.copyOf(plan.getBenefits()) : List.of())
                 .build();
     }
 }

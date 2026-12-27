@@ -32,7 +32,15 @@ public class MerchantService {
             Map.entry("figma", "https://www.figma.com"),
             Map.entry("youtube premium", "https://www.youtube.com/premium"),
             Map.entry("microsoft 365", "https://www.microsoft.com/microsoft-365"),
-            Map.entry("notion", "https://www.notion.so")
+            Map.entry("notion", "https://www.notion.so"),
+            Map.entry("claude", "https://claude.ai"),
+            Map.entry("canva", "https://www.canva.com"),
+            Map.entry("github copilot", "https://github.com/features/copilot"),
+            Map.entry("dropbox", "https://www.dropbox.com"),
+            Map.entry("zoom workplace", "https://zoom.us"),
+            Map.entry("grammarly", "https://www.grammarly.com"),
+            Map.entry("linkedin premium", "https://www.linkedin.com/premium"),
+            Map.entry("coursera plus", "https://www.coursera.org/courseraplus")
     );
 
     private final MerchantRepository merchantRepository;

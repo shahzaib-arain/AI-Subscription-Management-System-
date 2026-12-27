@@ -7,6 +7,7 @@ import com.smartwallet.neuropay.entity.User;
 import com.smartwallet.neuropay.enums.BillingCycle;
 import com.smartwallet.neuropay.enums.SubscriptionStatus;
 import com.smartwallet.neuropay.exception.ResourceNotFoundException;
+import com.smartwallet.neuropay.repository.SubscriptionRenewalLogRepository;
 import com.smartwallet.neuropay.repository.SubscriptionRepository;
 import com.smartwallet.neuropay.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,12 @@ class SubscriptionServiceImplTest {
     private DetectionService detectionService;
     @Mock
     private BudgetCapService budgetCapService;
+    @Mock
+    private WalletService walletService;
+    @Mock
+    private StripeService stripeService;
+    @Mock
+    private SubscriptionRenewalLogRepository renewalLogRepository;
 
     private SubscriptionServiceImpl subscriptionService;
     private User owner;
@@ -43,7 +50,7 @@ class SubscriptionServiceImplTest {
     @BeforeEach
     void setUp() {
         subscriptionService = new SubscriptionServiceImpl(subscriptionRepository, transactionRepository,
-                detectionService, budgetCapService);
+                detectionService, budgetCapService, walletService, stripeService, renewalLogRepository);
         owner = User.builder().id(1L).email("owner@example.com").build();
         someoneElse = User.builder().id(2L).email("someone-else@example.com").build();
     }

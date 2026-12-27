@@ -110,22 +110,45 @@ export default function MerchantPlansPage() {
                 return (
                   <Animated.View key={plan.id} entering={FadeInUp.duration(350).delay(i * 80)}>
                     <View style={[styles.planCard, plan.popular && styles.planCardPopular]}>
-                      {plan.popular && (
-                        <View style={styles.popularBadge}>
-                          <Star size={11} color="#0d0e12" fill="#0d0e12" />
-                          <Text style={styles.popularBadgeText}>MOST POPULAR</Text>
+                      <View style={styles.planTopRow}>
+                        <Text style={[styles.planName, { marginBottom: 0, flex: 1 }]}>{plan.planName}</Text>
+                        <View style={styles.badgesGroup}>
+                          {plan.popular && (
+                            <View style={styles.popularBadge}>
+                              <Star size={10} color="#0d0e12" fill="#0d0e12" />
+                              <Text style={styles.popularBadgeText}>POPULAR</Text>
+                            </View>
+                          )}
+                          <View style={styles.cycleBadge}>
+                            <Text style={styles.cycleBadgeText}>{plan.billingCycle}</Text>
+                          </View>
                         </View>
-                      )}
-                      <Text style={styles.planName}>{plan.planName}</Text>
+                      </View>
                       <View style={styles.priceRow}>
                         <Text style={styles.price}>${plan.price.toFixed(2)}</Text>
                         <Text style={styles.priceCycle}>/{cycleSuffix(plan.billingCycle)}</Text>
                       </View>
-                      {plan.description && (
-                        <View style={styles.featureRow}>
-                          <Check size={14} color="#14ed9e" />
-                          <Text style={styles.featureText}>{plan.description}</Text>
+                      {plan.usageLimits && (
+                        <View style={styles.limitsBox}>
+                          <Text style={styles.limitsText}>{plan.usageLimits}</Text>
                         </View>
+                      )}
+                      {plan.benefits && plan.benefits.length > 0 ? (
+                        <View style={{ gap: 6, marginBottom: 14 }}>
+                          {plan.benefits.map((b, idx) => (
+                            <View key={idx} style={[styles.featureRow, { marginBottom: 0 }]}>
+                              <Check size={14} color="#14ed9e" />
+                              <Text style={styles.featureText}>{b}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : (
+                        plan.description && (
+                          <View style={styles.featureRow}>
+                            <Check size={14} color="#14ed9e" />
+                            <Text style={styles.featureText}>{plan.description}</Text>
+                          </View>
+                        )
                       )}
 
                       <TouchableOpacity
@@ -137,7 +160,7 @@ export default function MerchantPlansPage() {
                           <ActivityIndicator size="small" color={isCurrent ? "#7e828d" : "#0d0e12"} />
                         ) : (
                           <Text style={[styles.subscribeButtonText, isCurrent && styles.subscribeButtonTextDisabled]}>
-                            {isCurrent ? "Current Plan" : currentSubscription ? "Switch to This" : "Subscribe"}
+                            {isCurrent ? "Active Plan" : currentSubscription ? "Switch & Activate" : "Activate Plan"}
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -210,20 +233,46 @@ const styles = StyleSheet.create({
     borderColor: "#14ed9e",
     borderWidth: 1.5,
   },
+  planTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
+  badgesGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   popularBadge: {
-    position: "absolute",
-    top: -10,
-    right: 20,
     backgroundColor: "#14ed9e",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 20,
+    borderRadius: 8,
   },
-  popularBadgeText: { color: "#0d0e12", fontSize: 9, fontFamily: "Manrope_800ExtraBold", letterSpacing: 0.5 },
+  popularBadgeText: { color: "#0d0e12", fontSize: 10, fontFamily: "Manrope_800ExtraBold", letterSpacing: 0.4 },
   planName: { color: "#fcfcfc", fontSize: 17, fontFamily: "Manrope_700Bold", marginBottom: 8 },
+  cycleBadge: {
+    backgroundColor: "rgba(255,255,255,0.06)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  cycleBadgeText: { color: "#9aa0ac", fontSize: 10, fontFamily: "Manrope_700Bold" },
+  limitsBox: {
+    backgroundColor: "rgba(20, 237, 158, 0.08)",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "rgba(20, 237, 158, 0.2)",
+  },
+  limitsText: { color: "#14ed9e", fontSize: 12, fontFamily: "Manrope_600SemiBold" },
   priceRow: { flexDirection: "row", alignItems: "flex-end", gap: 4, marginBottom: 12 },
   price: { color: "#14ed9e", fontSize: 28, fontFamily: "Manrope_800ExtraBold" },
   priceCycle: { color: "#7e828d", fontSize: 13, marginBottom: 4, fontFamily: "Manrope_400Regular" },

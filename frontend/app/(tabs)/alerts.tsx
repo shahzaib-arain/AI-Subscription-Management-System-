@@ -46,6 +46,7 @@ export default function AlertsPage() {
     markAlertRead,
     resolveAlert,
     cancelSubscription,
+    confirmRenewal,
   } = useSubscriptions();
   const { wallet, freezeWallet } = useAuth();
 
@@ -87,6 +88,18 @@ export default function AlertsPage() {
       if (selectedAlert?.id === alert.id) {
         setSelectedAlert(null);
       }
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const handleConfirmRenewal = async (alert: AlertData) => {
+    if (!alert.subscriptionId) return;
+    setActionBusy(true);
+    try {
+      await confirmRenewal(alert.subscriptionId);
+      await resolveAlert(alert.id, "CONFIRMED");
+      setSelectedAlert(null);
     } finally {
       setActionBusy(false);
     }
@@ -244,6 +257,17 @@ export default function AlertsPage() {
                 )}
 
                 <View style={styles.modalActions}>
+                  {selectedAlert.type === "RENEWAL_REMINDER" && selectedAlert.subscriptionId && !selectedAlert.resolved && (
+                    <TouchableOpacity
+                      style={styles.safeBtn}
+                      disabled={actionBusy}
+                      onPress={() => handleConfirmRenewal(selectedAlert)}
+                    >
+                      <CheckCircle2 size={16} color="#0d0e12" />
+                      <Text style={styles.safeBtnText}>Confirm & Continue Renewal</Text>
+                    </TouchableOpacity>
+                  )}
+
                   {selectedAlert.subscriptionId && (
                     <TouchableOpacity
                       style={styles.dangerBtn}
@@ -251,7 +275,9 @@ export default function AlertsPage() {
                       onPress={() => handleBlockSubscription(selectedAlert)}
                     >
                       <Ban size={16} color="#f52222" />
-                      <Text style={styles.dangerBtnText}>Block Subscription</Text>
+                      <Text style={styles.dangerBtnText}>
+                        {selectedAlert.type === "RENEWAL_REMINDER" ? "Cancel Before Charge" : "Block Subscription"}
+                      </Text>
                     </TouchableOpacity>
                   )}
 

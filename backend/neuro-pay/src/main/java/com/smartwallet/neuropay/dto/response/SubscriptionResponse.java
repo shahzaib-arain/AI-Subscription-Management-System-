@@ -6,6 +6,8 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -20,6 +22,12 @@ public class SubscriptionResponse {
     private String currency;
     private String billingCycle;
     private LocalDate nextPaymentDate;
+    private LocalDateTime nextRenewalAt;
+    private boolean autoRenew;
+    private String renewalStatus;
+    private String planName;
+    private String usageLimits;
+    private List<String> benefits;
     private String status;
     private String category;
 }

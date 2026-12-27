@@ -1,16 +1,27 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useAuth } from "./AuthContext";
-import { subscriptionApi, alertApi, SubscriptionData, AlertData } from "../services/api";
+import {
+  subscriptionApi,
+  alertApi,
+  marketplaceApi,
+  SubscriptionData,
+  AlertData,
+  PlanData,
+} from "../services/api";
 
 interface SubscriptionsContextType {
   subscriptions: SubscriptionData[];
   alerts: AlertData[];
+  plans: PlanData[];
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   pauseSubscription: (id: number) => Promise<void>;
   resumeSubscription: (id: number) => Promise<void>;
   cancelSubscription: (id: number) => Promise<void>;
+  setAutoRenew: (id: number, enabled: boolean) => Promise<void>;
+  renewSubscription: (id: number) => Promise<void>;
+  confirmRenewal: (id: number) => Promise<void>;
   markAlertRead: (id: number) => Promise<void>;
   resolveAlert: (id: number, action?: string) => Promise<void>;
 }
@@ -18,25 +29,25 @@ interface SubscriptionsContextType {
 const SubscriptionsContext = createContext<SubscriptionsContextType | undefined>(undefined);
 
 export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { token } = useAuth();
+  const { token, refreshWallet } = useAuth();
   const [subscriptions, setSubscriptions] = useState<SubscriptionData[]>([]);
   const [alerts, setAlerts] = useState<AlertData[]>([]);
+  const [plans, setPlans] = useState<PlanData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // The single place this data is ever fetched — called whenever a token
-  // becomes available (login, sign-up, cold start) and by every screen's
-  // pull-to-refresh, so there's exactly one fetch path to keep correct.
   const load = async (activeToken: string) => {
     setLoading(true);
     setError(null);
     try {
-      const [subscriptionsRes, alertsRes] = await Promise.all([
+      const [subscriptionsRes, alertsRes, plansRes] = await Promise.all([
         subscriptionApi.getSubscriptions(activeToken),
         alertApi.getAlerts(activeToken),
+        marketplaceApi.getPlans(activeToken),
       ]);
       setSubscriptions(subscriptionsRes.data);
       setAlerts(alertsRes.data);
+      setPlans(plansRes.data);
     } catch (e: any) {
       setError(e.message || "Failed to load subscriptions.");
     } finally {
@@ -50,6 +61,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
     } else {
       setSubscriptions([]);
       setAlerts([]);
+      setPlans([]);
       setError(null);
     }
   }, [token]);
@@ -59,22 +71,45 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
     await load(token);
   };
 
+  const updateSub = (updated: SubscriptionData) => {
+    setSubscriptions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+  };
+
   const pauseSubscription = async (id: number) => {
     if (!token) return;
     const response = await subscriptionApi.pause(token, id);
-    setSubscriptions((prev) => prev.map((s) => (s.id === id ? response.data : s)));
+    updateSub(response.data);
   };
 
   const resumeSubscription = async (id: number) => {
     if (!token) return;
     const response = await subscriptionApi.resume(token, id);
-    setSubscriptions((prev) => prev.map((s) => (s.id === id ? response.data : s)));
+    updateSub(response.data);
   };
 
   const cancelSubscription = async (id: number) => {
     if (!token) return;
     const response = await subscriptionApi.cancel(token, id);
-    setSubscriptions((prev) => prev.map((s) => (s.id === id ? response.data : s)));
+    updateSub(response.data);
+  };
+
+  const setAutoRenew = async (id: number, enabled: boolean) => {
+    if (!token) return;
+    const response = await subscriptionApi.setAutoRenew(token, id, enabled);
+    updateSub(response.data);
+  };
+
+  const renewSubscription = async (id: number) => {
+    if (!token) return;
+    const response = await subscriptionApi.renew(token, id);
+    updateSub(response.data);
+    await refreshWallet();
+  };
+
+  const confirmRenewal = async (id: number) => {
+    if (!token) return;
+    const response = await subscriptionApi.confirmRenewal(token, id);
+    updateSub(response.data);
   };
 
   const markAlertRead = async (id: number) => {
@@ -94,12 +129,16 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         subscriptions,
         alerts,
+        plans,
         loading,
         error,
         refresh,
         pauseSubscription,
         resumeSubscription,
         cancelSubscription,
+        setAutoRenew,
+        renewSubscription,
+        confirmRenewal,
         markAlertRead,
         resolveAlert,
       }}

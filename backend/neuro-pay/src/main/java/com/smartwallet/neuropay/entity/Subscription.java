@@ -30,6 +30,10 @@ public class Subscription {
     @JoinColumn(name = "merchant_id")
     private Merchant merchant;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plan_id")
+    private Plan plan;
+
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
@@ -41,6 +45,19 @@ public class Subscription {
     private BillingCycle billingCycle;
 
     private LocalDate nextPaymentDate;
+
+    private LocalDateTime nextRenewalAt;
+
+    @Column(nullable = false, columnDefinition = "boolean not null default true")
+    @Builder.Default
+    private boolean autoRenew = true;
+
+    @Column(length = 30, columnDefinition = "varchar(30) default 'ACTIVE'")
+    @Builder.Default
+    private String renewalStatus = "ACTIVE";
+
+    private LocalDateTime reminder3dSentAt;
+    private LocalDateTime reminder1dSentAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(30)")
@@ -57,6 +74,9 @@ public class Subscription {
         updatedAt = LocalDateTime.now();
         if (status == null) {
             status = SubscriptionStatus.ACTIVE;
+        }
+        if (nextRenewalAt == null && nextPaymentDate != null) {
+            nextRenewalAt = nextPaymentDate.atTime(9, 0);
         }
     }
 

@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
@@ -22,4 +23,6 @@ public class PlanResponse {
     private String currency;
     private String billingCycle;
     private boolean popular;
+    private String usageLimits;
+    private List<String> benefits;
 }

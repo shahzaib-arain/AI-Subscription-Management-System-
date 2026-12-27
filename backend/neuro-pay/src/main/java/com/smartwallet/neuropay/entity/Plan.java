@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A purchasable tier offered by a Merchant (e.g. Netflix "Premium") — the
@@ -48,4 +50,13 @@ public class Plan {
     /** Marks the recommended tier for a merchant, shown with a badge in the UI. */
     @Column(nullable = false)
     private boolean popular;
+
+    @Column(length = 300)
+    private String usageLimits;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "plan_benefits", joinColumns = @JoinColumn(name = "plan_id"))
+    @Column(name = "benefit", length = 255)
+    @Builder.Default
+    private List<String> benefits = new ArrayList<>();
 }

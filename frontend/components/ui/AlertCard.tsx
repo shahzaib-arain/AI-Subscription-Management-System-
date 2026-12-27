@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ShieldAlert,
   ChevronRight,
+  CalendarClock,
 } from "lucide-react-native";
 import { AlertData } from "../../services/api";
 import { formatRelativeTime } from "../../utils/date";
@@ -19,6 +20,7 @@ const iconMap: Record<string, typeof TrendingUp> = {
   UNUSED: Eye,
   NEW_DETECTED: Sparkles,
   BUDGET_EXCEEDED: Wallet,
+  RENEWAL_REMINDER: CalendarClock,
 };
 
 const typeLabelMap: Record<string, string> = {
@@ -27,6 +29,7 @@ const typeLabelMap: Record<string, string> = {
   UNUSED: "Unused",
   NEW_DETECTED: "New Pattern",
   BUDGET_EXCEEDED: "Budget Cap",
+  RENEWAL_REMINDER: "Upcoming Renewal",
 };
 
 const severityColors: Record<string, { bg: string; border: string; text: string }> = {

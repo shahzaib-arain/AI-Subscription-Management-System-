@@ -38,6 +38,25 @@ public class SubscriptionController {
         return subscriptionService.cancelSubscription(user, id);
     }
 
+    @PatchMapping("/{id}/auto-renew")
+    public ApiResponse<SubscriptionResponse> setAutoRenew(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long id,
+            @RequestParam boolean enabled
+    ) {
+        return subscriptionService.setAutoRenew(user, id, enabled);
+    }
+
+    @PostMapping("/{id}/renew")
+    public ApiResponse<SubscriptionResponse> renew(@AuthenticationPrincipal User user, @PathVariable Long id) {
+        return subscriptionService.renewSubscription(user, id);
+    }
+
+    @PostMapping("/{id}/confirm-renewal")
+    public ApiResponse<SubscriptionResponse> confirmRenewal(@AuthenticationPrincipal User user, @PathVariable Long id) {
+        return subscriptionService.confirmRenewal(user, id);
+    }
+
     @GetMapping("/{id}/history")
     public ApiResponse<List<TransactionResponse>> history(@AuthenticationPrincipal User user, @PathVariable Long id) {
         return subscriptionService.getSubscriptionHistory(user, id);

@@ -5,5 +5,6 @@ public enum AlertType {
     FRAUD,
     UNUSED,
     NEW_DETECTED,
-    BUDGET_EXCEEDED
+    BUDGET_EXCEEDED,
+    RENEWAL_REMINDER
 }
