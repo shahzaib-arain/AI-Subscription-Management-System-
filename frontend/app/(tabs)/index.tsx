@@ -4,7 +4,8 @@ import Animated, { FadeInUp } from "react-native-reanimated";
 import { TrendingDown, AlertTriangle, Sparkles, Wallet } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
-import { computeSpendSummary, FALLBACK_MERCHANT_EMOJI } from "../../utils/subscription";
+import { computeSpendSummary } from "../../utils/subscription";
+import MerchantLogo from "../../components/ui/MerchantLogo";
 
 export default function HomePage() {
   const router = useRouter();
@@ -132,9 +133,7 @@ export default function HomePage() {
                   onPress={() => router.push(`/subscriptions/${sub.id}` as any)}
                 >
                   <View style={styles.subLeft}>
-                    <View style={[styles.logoBox, { backgroundColor: "rgba(255,255,255,0.05)" }]}>
-                      <Text style={{ fontSize: 20 }}>{sub.logoEmoji ?? FALLBACK_MERCHANT_EMOJI}</Text>
-                    </View>
+                    <MerchantLogo logoUrl={sub.logoUrl} logoEmoji={sub.logoEmoji} size={42} />
                     <View>
                       <Text style={styles.subName}>{sub.merchantName}</Text>
                       <Text style={styles.subDate}>

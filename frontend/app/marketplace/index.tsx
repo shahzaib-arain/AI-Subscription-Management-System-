@@ -5,11 +5,12 @@ import Animated, { FadeInUp } from "react-native-reanimated";
 import { ArrowLeft, ChevronRight } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 import { marketplaceApi, PlanData } from "../../services/api";
-import { FALLBACK_MERCHANT_EMOJI } from "../../utils/subscription";
+import MerchantLogo from "../../components/ui/MerchantLogo";
 
 interface MerchantGroup {
   merchantName: string;
   logoEmoji: string | null;
+  logoUrl?: string | null;
   category: string | null;
   minPrice: number;
   planCount: number;
@@ -56,6 +57,7 @@ export default function MarketplacePage() {
         groups.set(plan.merchantName, {
           merchantName: plan.merchantName,
           logoEmoji: plan.logoEmoji,
+          logoUrl: plan.logoUrl,
           category: plan.category,
           minPrice: plan.price,
           planCount: 1,
@@ -101,9 +103,7 @@ export default function MarketplacePage() {
                   onPress={() => router.push(`/marketplace/${encodeURIComponent(m.merchantName)}` as any)}
                 >
                   <View style={styles.cardLeft}>
-                    <View style={styles.logoBox}>
-                      <Text style={{ fontSize: 22 }}>{m.logoEmoji ?? FALLBACK_MERCHANT_EMOJI}</Text>
-                    </View>
+                    <MerchantLogo logoUrl={m.logoUrl} logoEmoji={m.logoEmoji} size={44} />
                     <View>
                       <Text style={styles.merchantName}>{m.merchantName}</Text>
                       <Text style={styles.merchantMeta}>

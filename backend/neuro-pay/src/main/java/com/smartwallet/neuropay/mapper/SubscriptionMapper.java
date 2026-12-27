@@ -19,6 +19,7 @@ public final class SubscriptionMapper {
                 .id(subscription.getId())
                 .merchantName(subscription.getMerchant() != null ? subscription.getMerchant().getName() : "Unknown")
                 .logoEmoji(subscription.getMerchant() != null ? subscription.getMerchant().getLogoEmoji() : null)
+                .logoUrl(subscription.getMerchant() != null ? subscription.getMerchant().getLogoUrl() : null)
                 .websiteUrl(subscription.getMerchant() != null ? subscription.getMerchant().getWebsiteUrl() : null)
                 .amount(subscription.getAmount())
                 .currency(subscription.getCurrency())

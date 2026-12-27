@@ -83,6 +83,7 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .id(plan.getId())
                 .merchantName(plan.getMerchant().getName())
                 .logoEmoji(plan.getMerchant().getLogoEmoji())
+                .logoUrl(plan.getMerchant().getLogoUrl())
                 .websiteUrl(plan.getMerchant().getWebsiteUrl())
                 .category(plan.getMerchant().getCategory())
                 .planName(plan.getName())

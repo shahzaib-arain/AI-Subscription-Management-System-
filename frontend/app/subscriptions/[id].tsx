@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp } from "lucide-react-native";
 import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
+import MerchantLogo from "../../components/ui/MerchantLogo";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { useAuth } from "../../context/AuthContext";
 import { subscriptionApi, TransactionHistoryEntry } from "../../services/api";
@@ -100,9 +101,7 @@ export default function SubscriptionDetailPage() {
 
       {/* Hero */}
       <Animated.View entering={FadeInUp.duration(400)} style={styles.heroContainer}>
-        <View style={[styles.logoBox, { backgroundColor: "rgba(255,255,255,0.05)" }]}>
-          <Text style={{ fontSize: 32 }}>{sub.logoEmoji ?? FALLBACK_MERCHANT_EMOJI}</Text>
-        </View>
+        <MerchantLogo logoUrl={sub.logoUrl} logoEmoji={sub.logoEmoji} size={72} style={{ marginBottom: 12 }} />
         <Text style={styles.subTitle}>{sub.merchantName}</Text>
         <Text style={styles.subCategory}>{sub.category ?? "Uncategorized"}</Text>
         <View style={styles.amountRow}>

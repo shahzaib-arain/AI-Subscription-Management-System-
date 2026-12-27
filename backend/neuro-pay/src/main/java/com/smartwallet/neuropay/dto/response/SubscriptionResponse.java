@@ -14,6 +14,7 @@ public class SubscriptionResponse {
     private Long id;
     private String merchantName;
     private String logoEmoji;
+    private String logoUrl;
     private String websiteUrl;
     private BigDecimal amount;
     private String currency;

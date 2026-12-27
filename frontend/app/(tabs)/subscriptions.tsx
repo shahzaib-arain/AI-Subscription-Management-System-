@@ -4,7 +4,8 @@ import { useRouter } from "expo-router";
 import Animated, { FadeInUp } from "react-native-reanimated";
 import { Search, Plus } from "lucide-react-native";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
-import { statusColor, statusLabel, FALLBACK_MERCHANT_EMOJI } from "../../utils/subscription";
+import { statusColor, statusLabel } from "../../utils/subscription";
+import MerchantLogo from "../../components/ui/MerchantLogo";
 
 const tabs = ["All", "Active", "Paused", "Flagged", "Cancelled"] as const;
 type Tab = typeof tabs[number];
@@ -110,9 +111,7 @@ export default function SubscriptionsPage() {
                 onPress={() => router.push(`/subscriptions/${sub.id}` as any)}
               >
                 <View style={styles.cardLeft}>
-                  <View style={[styles.logoBox, { backgroundColor: "rgba(255,255,255,0.05)" }]}>
-                    <Text style={{ fontSize: 20 }}>{sub.logoEmoji ?? FALLBACK_MERCHANT_EMOJI}</Text>
-                  </View>
+                  <MerchantLogo logoUrl={sub.logoUrl} logoEmoji={sub.logoEmoji} size={44} />
                   <View>
                     <View style={styles.nameRow}>
                       <Text style={styles.subName}>{sub.merchantName}</Text>

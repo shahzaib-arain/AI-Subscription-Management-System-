@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.util.Map;
 
 /**
@@ -43,18 +44,25 @@ public class MerchantService {
     @Transactional
     public Merchant getOrCreate(String name, String logoEmoji, String category, String websiteUrl) {
         String resolvedUrl = websiteUrl != null ? websiteUrl : KNOWN_WEBSITES.get(name.toLowerCase().trim());
+        String resolvedLogo = deriveLogoUrl(resolvedUrl);
         return merchantRepository.findByNameIgnoreCase(name)
                 .map(existing -> {
+                    boolean dirty = false;
                     if (existing.getWebsiteUrl() == null && resolvedUrl != null) {
                         existing.setWebsiteUrl(resolvedUrl);
-                        return merchantRepository.save(existing);
+                        dirty = true;
                     }
-                    return existing;
+                    if (existing.getLogoUrl() == null && resolvedLogo != null) {
+                        existing.setLogoUrl(resolvedLogo);
+                        dirty = true;
+                    }
+                    return dirty ? merchantRepository.save(existing) : existing;
                 })
                 .orElseGet(() -> merchantRepository.save(
                         Merchant.builder()
                                 .name(name)
                                 .logoEmoji(logoEmoji)
+                                .logoUrl(resolvedLogo)
                                 .category(category)
                                 .websiteUrl(resolvedUrl)
                                 .build()));
@@ -63,13 +71,36 @@ public class MerchantService {
     @Transactional
     public void backfillKnownWebsites() {
         merchantRepository.findAll().forEach(m -> {
+            boolean dirty = false;
             if (m.getWebsiteUrl() == null) {
                 String url = KNOWN_WEBSITES.get(m.getName().toLowerCase().trim());
                 if (url != null) {
                     m.setWebsiteUrl(url);
-                    merchantRepository.save(m);
+                    dirty = true;
                 }
             }
+            if (m.getLogoUrl() == null && m.getWebsiteUrl() != null) {
+                String logo = deriveLogoUrl(m.getWebsiteUrl());
+                if (logo != null) {
+                    m.setLogoUrl(logo);
+                    dirty = true;
+                }
+            }
+            if (dirty) {
+                merchantRepository.save(m);
+            }
         });
+    }
+
+    private String deriveLogoUrl(String websiteUrl) {
+        if (websiteUrl == null || websiteUrl.isBlank()) return null;
+        try {
+            String host = URI.create(websiteUrl).getHost();
+            if (host == null) return null;
+            if (host.startsWith("www.")) host = host.substring(4);
+            return "https://www.google.com/s2/favicons?domain=" + host + "&sz=128";
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

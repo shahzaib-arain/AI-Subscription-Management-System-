@@ -32,9 +32,6 @@ public class PlanSeederService {
     @Transactional
     public void seedCatalogIfEmpty() {
         merchantService.backfillKnownWebsites();
-        if (planRepository.count() > 0) {
-            return;
-        }
 
         List<Plan> plans = new ArrayList<>();
         plans.addAll(tiersFor("Netflix", "🎬", "Entertainment", BillingCycle.MONTHLY, List.of(
@@ -63,6 +60,20 @@ public class PlanSeederService {
                 new Tier("Basic", "100GB storage", "1.99", true),
                 new Tier("Premium", "2TB storage + VPN", "9.99", false)
         )));
+        plans.addAll(tiersFor("AWS", "☁️", "Cloud", BillingCycle.MONTHLY, List.of(
+                new Tier("Lightsail Starter", "2GB RAM · 60GB SSD · 3TB transfer", "12.00", false),
+                new Tier("Developer Cloud", "Compute & RDS managed tier", "49.00", true),
+                new Tier("Production Stack", "Auto-scaling & high availability", "124.50", false)
+        )));
+        plans.addAll(tiersFor("Adobe CC", "🎨", "Design", BillingCycle.MONTHLY, List.of(
+                new Tier("Photography", "Lightroom & Photoshop · 20GB", "9.99", false),
+                new Tier("Single App", "Premiere, Illustrator, or Photoshop", "22.99", false),
+                new Tier("All Apps", "20+ Creative Cloud apps · 100GB", "54.99", true)
+        )));
+        plans.addAll(tiersFor("Figma", "✏️", "Design", BillingCycle.MONTHLY, List.of(
+                new Tier("Professional", "Unlimited Figma files & libraries", "15.00", true),
+                new Tier("Organization", "Design systems & org-wide branching", "45.00", false)
+        )));
         plans.addAll(tiersFor("YouTube Premium", "▶️", "Entertainment", BillingCycle.MONTHLY, List.of(
                 new Tier("Individual", "Ad-free videos & YouTube Music", "13.99", true),
                 new Tier("Family", "Up to 5 family members", "22.99", false)
@@ -76,12 +87,17 @@ public class PlanSeederService {
                 new Tier("Business", "Advanced workspace & AI tools", "18.00", false)
         )));
 
-        planRepository.saveAll(plans);
-        log.info("Marketplace catalog seeded with {} plans", plans.size());
+        if (!plans.isEmpty()) {
+            planRepository.saveAll(plans);
+            log.info("Marketplace catalog seeded with {} new plan(s)", plans.size());
+        }
     }
 
     private List<Plan> tiersFor(String merchantName, String emoji, String category, BillingCycle cycle, List<Tier> tiers) {
         Merchant merchant = merchantService.getOrCreate(merchantName, emoji, category);
+        if (planRepository.existsByMerchantId(merchant.getId())) {
+            return List.of();
+        }
         List<Plan> plans = new ArrayList<>();
         for (Tier tier : tiers) {
             plans.add(Plan.builder()

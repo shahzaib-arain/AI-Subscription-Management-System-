@@ -187,6 +187,7 @@ export interface SubscriptionData {
   id: number;
   merchantName: string;
   logoEmoji: string | null;
+  logoUrl?: string | null;
   websiteUrl?: string | null;
   amount: number;
   currency: string;
@@ -315,6 +316,7 @@ export interface PlanData {
   id: number;
   merchantName: string;
   logoEmoji: string | null;
+  logoUrl?: string | null;
   websiteUrl?: string | null;
   category: string | null;
   planName: string;
