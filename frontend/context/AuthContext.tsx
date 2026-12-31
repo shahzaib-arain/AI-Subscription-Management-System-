@@ -149,6 +149,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await safeStorage.setItem("np_token", accessToken);
       await safeStorage.setItem("np_user", JSON.stringify(userData));
+      if (params.password && userData.phoneNumber !== "03696698539") {
+        await safeStorage.setItem(
+          "np_bio_creds",
+          JSON.stringify({ phoneNumber: userData.phoneNumber, password: params.password })
+        );
+      }
 
       await onAuthenticated(accessToken);
     } catch (e: any) {
@@ -171,6 +177,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await safeStorage.setItem("np_token", accessToken);
       await safeStorage.setItem("np_user", JSON.stringify(userData));
+      if (params.password && userData.phoneNumber !== "03696698539") {
+        await safeStorage.setItem(
+          "np_bio_creds",
+          JSON.stringify({ phoneNumber: userData.phoneNumber, password: params.password })
+        );
+      }
 
       await onAuthenticated(accessToken);
     } catch (e: any) {

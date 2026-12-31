@@ -5,6 +5,7 @@ import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimat
 import { ArrowLeft, Check, Star } from "lucide-react-native";
 import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import MerchantLogo from "../../components/ui/MerchantLogo";
+import TransactionAuthModal from "../../components/ui/TransactionAuthModal";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { marketplaceApi, PlanData } from "../../services/api";
@@ -26,6 +27,7 @@ export default function MerchantPlansPage() {
   const [subscribingId, setSubscribingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [pendingPlan, setPendingPlan] = useState<PlanData | null>(null);
   useAutoDismiss(actionError, () => setActionError(null));
 
   useEffect(() => {
@@ -46,7 +48,11 @@ export default function MerchantPlansPage() {
     (s) => s.merchantName === merchantName || s.merchantName === resolvedMerchantName
   );
 
-  const handleSubscribe = async (plan: PlanData) => {
+  const handleSubscribe = (plan: PlanData) => {
+    setPendingPlan(plan);
+  };
+
+  const executeSubscribe = async (plan: PlanData) => {
     if (!token) return;
     setActionError(null);
     setActionSuccess(null);
@@ -179,6 +185,17 @@ export default function MerchantPlansPage() {
           </>
         )}
       </ScrollView>
+
+      <TransactionAuthModal
+        visible={pendingPlan !== null}
+        title={pendingPlan ? `Subscribe to ${merchantName} ${pendingPlan.planName}` : "Authorize Subscription"}
+        onClose={() => setPendingPlan(null)}
+        onAuthorized={() => {
+          const plan = pendingPlan;
+          setPendingPlan(null);
+          if (plan) executeSubscribe(plan);
+        }}
+      />
     </View>
   );
 }

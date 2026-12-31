@@ -16,7 +16,48 @@ export function sanitizePakistaniPhone(input: string): string {
   if (digits.length > 0 && digits[0] !== "0") {
     return "";
   }
-  return digits;
+  if (digits.length <= 4) return digits;
+  return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+}
+
+export function formatCnicInput(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 13);
+  if (digits.length <= 5) return digits;
+  if (digits.length <= 12) return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+  return `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}`;
+}
+
+export function isValidCnic(cnic: string): boolean {
+  return /^\d{5}-\d{7}-\d$/.test(cnic.trim());
+}
+
+export function formatDobInput(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
+export function isAtLeast18(dob: string): boolean {
+  let y: number, m: number, d: number;
+  if (/^\d{2}-\d{2}-\d{4}$/.test(dob)) {
+    [d, m, y] = dob.split("-").map(Number);
+  } else if (/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+    [y, m, d] = dob.split("-").map(Number);
+  } else {
+    return false;
+  }
+  const birth = new Date(y, m - 1, d);
+  if (birth.getFullYear() !== y || birth.getMonth() !== m - 1 || birth.getDate() !== d) {
+    return false;
+  }
+  const today = new Date();
+  let age = today.getFullYear() - y;
+  const monthDiff = today.getMonth() - (m - 1);
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < d)) {
+    age--;
+  }
+  return age >= 18 && age <= 110;
 }
 
 export type PasswordStrengthLevel = 1 | 2 | 3;

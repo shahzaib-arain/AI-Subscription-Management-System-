@@ -29,6 +29,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { useAuth } from "../../context/AuthContext";
 import CreditCard from "../../components/ui/CreditCard";
+import TransactionAuthModal from "../../components/ui/TransactionAuthModal";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 import { walletApi, gatewayApi, WalletTransactionData } from "../../services/api";
 import { formatTimestamp } from "../../utils/date";
@@ -106,6 +107,7 @@ export default function WalletPage() {
   const [simLoading, setSimLoading] = useState(false);
   const [simResult, setSimResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [regenLoading, setRegenLoading] = useState(false);
+  const [gatewayAuthVisible, setGatewayAuthVisible] = useState(false);
 
   const handleRegenerateCard = async () => {
     if (!token) return;
@@ -527,7 +529,7 @@ export default function WalletPage() {
                 borderRadius: 12,
                 backgroundColor: "#14ed9e",
               }}
-              onPress={handleSimulateGatewayCharge}
+              onPress={() => setGatewayAuthVisible(true)}
               disabled={simLoading}
               activeOpacity={0.85}
             >
@@ -706,6 +708,15 @@ export default function WalletPage() {
           </View>
         </View>
       </Modal>
+      <TransactionAuthModal
+        visible={gatewayAuthVisible}
+        title={`Authorize ${simMerchant || "Card"} Charge`}
+        onClose={() => setGatewayAuthVisible(false)}
+        onAuthorized={() => {
+          setGatewayAuthVisible(false);
+          handleSimulateGatewayCharge();
+        }}
+      />
     </ScrollView>
   );
 }

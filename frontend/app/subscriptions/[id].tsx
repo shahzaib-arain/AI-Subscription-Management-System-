@@ -6,6 +6,7 @@ import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp, RefreshCw, Check, Spark
 import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 import RenewalCountdown from "../../components/ui/RenewalCountdown";
+import TransactionAuthModal from "../../components/ui/TransactionAuthModal";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
 import { useAuth } from "../../context/AuthContext";
 import { subscriptionApi, TransactionHistoryEntry } from "../../services/api";
@@ -38,6 +39,7 @@ export default function SubscriptionDetailPage() {
   const [history, setHistory] = useState<TransactionHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [runningAction, setRunningAction] = useState<ActionKey | null>(null);
+  const [authRenewVisible, setAuthRenewVisible] = useState(false);
   const [togglingAutoRenew, setTogglingAutoRenew] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -271,7 +273,7 @@ export default function SubscriptionDetailPage() {
           <View style={styles.divider} />
           <TouchableOpacity
             style={styles.manualRenewBtn}
-            onPress={() => runAction("renew")}
+            onPress={() => setAuthRenewVisible(true)}
             disabled={runningAction !== null}
           >
             {runningAction === "renew" ? (
@@ -360,6 +362,15 @@ export default function SubscriptionDetailPage() {
         )}
       </Animated.View>
 
+      <TransactionAuthModal
+        visible={authRenewVisible}
+        title={`Renew ${sub.merchantName}`}
+        onClose={() => setAuthRenewVisible(false)}
+        onAuthorized={() => {
+          setAuthRenewVisible(false);
+          runAction("renew");
+        }}
+      />
     </ScrollView>
   );
 }

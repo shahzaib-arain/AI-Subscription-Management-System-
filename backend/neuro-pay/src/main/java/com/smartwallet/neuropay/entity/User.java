@@ -9,6 +9,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -29,7 +30,7 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String fullName;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String email;
 
     @Column(nullable = false)
@@ -41,6 +42,29 @@ public class User implements UserDetails {
     @Convert(converter = AesAttributeConverter.class)
     @Column(unique = true, nullable = false, length = 255)
     private String virtualCardNumber; // Format: XXXX-XXXX-XXXX-XXXX (AES-256 encrypted at rest)
+
+    @Convert(converter = AesAttributeConverter.class)
+    @Column(unique = true, length = 255)
+    private String cnicNumber; // 13-digit Pakistani CNIC (XXXXX-XXXXXXX-X)
+
+    @Column(columnDefinition = "text")
+    private String cnicFrontImage;
+
+    @Column(columnDefinition = "text")
+    private String cnicBackImage;
+
+    @Column(columnDefinition = "text")
+    private String selfieImage;
+
+    @Column(length = 500)
+    private String address;
+
+    private LocalDate dateOfBirth;
+
+    @Column(unique = true, length = 100)
+    private String neuroPayId;
+
+    private String mpinHash;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(30)")
@@ -88,7 +112,7 @@ public class User implements UserDetails {
 
     @Override
     public String getUsername() {
-        return email;
+        return (email != null && !email.isBlank()) ? email : phoneNumber;
     }
 
     @Override

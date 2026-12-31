@@ -9,4 +9,7 @@ public interface AuthService {
     ApiResponse<AuthResponse> signIn(SignInRequest request);
     ApiResponse<Void> forgotPassword(ForgotPasswordRequest request);
     ApiResponse<Void> resetPassword(ResetPasswordRequest request);
+    ApiResponse<Void> sendMobileOtp(String phoneNumber);
+    ApiResponse<Void> verifyMobileOtp(String phoneNumber, String otp);
+    ApiResponse<java.util.Map<String, Object>> checkNeuroPayId(String neuroPayId);
 }

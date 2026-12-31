@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   ScrollView,
   View,
@@ -26,11 +26,19 @@ export default function SubscriptionsPage() {
   const router = useRouter();
   const { subscriptions, plans, loading, error, refresh } = useSubscriptions();
 
-  const [segment, setSegment] = useState<SegmentMode>("INTEGRATED");
+  const [segment, setSegment] = useState<SegmentMode>("NOT_INTEGRATED");
+  const [segmentInitialized, setSegmentInitialized] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !segmentInitialized) {
+      setSegment(subscriptions.length > 0 ? "INTEGRATED" : "NOT_INTEGRATED");
+      setSegmentInitialized(true);
+    }
+  }, [loading, subscriptions.length, segmentInitialized]);
 
   const onRefresh = async () => {
     setRefreshing(true);

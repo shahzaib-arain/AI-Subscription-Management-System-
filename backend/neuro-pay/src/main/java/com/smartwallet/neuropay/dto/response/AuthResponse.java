@@ -22,6 +22,8 @@ public class AuthResponse {
         private String email;
         private String phoneNumber;
         private String virtualCardNumber;
+        private String neuroPayId;
+        private boolean hasMpin;
         private String role;
     }
 }

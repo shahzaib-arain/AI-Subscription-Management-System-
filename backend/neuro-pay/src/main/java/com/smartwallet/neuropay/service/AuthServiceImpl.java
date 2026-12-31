@@ -21,7 +21,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
 import java.util.UUID;
 
 @Service
@@ -47,21 +49,94 @@ public class AuthServiceImpl implements AuthService {
     @Value("${application.jwt.expiration}")
     private long jwtExpiration;
 
+    private static final String DEMO_MOBILE_OTP = "123456";
+
+    @Override
+    public ApiResponse<Void> sendMobileOtp(String phoneNumber) {
+        String clean = phoneNumber == null ? "" : phoneNumber.replaceAll("\\D", "");
+        if (!clean.matches("^03\\d{9}$")) {
+            throw new InvalidTokenException("Enter a valid 11-digit Pakistani mobile number starting with 03.");
+        }
+        if (userRepository.existsByPhoneNumber(clean)) {
+            throw new UserAlreadyExistsException("This mobile number is already registered.");
+        }
+        log.info("Simulated mobile OTP {} generated for {}", DEMO_MOBILE_OTP, clean);
+        return ApiResponse.success("OTP sent to " + clean + ".", null);
+    }
+
+    @Override
+    public ApiResponse<Void> verifyMobileOtp(String phoneNumber, String otp) {
+        if (otp == null || !DEMO_MOBILE_OTP.equals(otp.trim())) {
+            throw new InvalidTokenException("Invalid OTP. Please try again.");
+        }
+        return ApiResponse.success("Mobile number verified.", null);
+    }
+
+    @Override
+    public ApiResponse<java.util.Map<String, Object>> checkNeuroPayId(String neuroPayId) {
+        String clean = neuroPayId == null ? "" : neuroPayId.toLowerCase().trim();
+        boolean valid = clean.matches("^[a-z0-9._]{3,30}@neuropay$");
+        boolean taken = !valid || userRepository.existsByNeuroPayId(clean);
+        String base = clean.contains("@") ? clean.substring(0, clean.indexOf("@")) : clean;
+        base = base.replaceAll("[^a-z0-9]", "");
+        if (base.isBlank()) base = "user";
+        String suggestion = base + (100 + new java.security.SecureRandom().nextInt(900)) + "@neuropay";
+        return ApiResponse.success("Availability checked.", java.util.Map.of(
+                "available", !taken,
+                "valid", valid,
+                "suggestion", suggestion
+        ));
+    }
+
     @Override
     @Transactional
     public ApiResponse<AuthResponse> signUp(SignUpRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String cleanEmail = (request.getEmail() != null && !request.getEmail().isBlank())
+                ? request.getEmail().toLowerCase().trim()
+                : null;
+        if (cleanEmail != null && userRepository.existsByEmail(cleanEmail)) {
             throw new UserAlreadyExistsException("An account with this email already exists.");
+        }
+        String cleanPhone = request.getPhoneNumber().replaceAll("\\D", "");
+        if (userRepository.existsByPhoneNumber(cleanPhone)) {
+            throw new UserAlreadyExistsException("This mobile number is already registered.");
+        }
+        if (request.getOtp() != null && !request.getOtp().isBlank() && !DEMO_MOBILE_OTP.equals(request.getOtp().trim())) {
+            throw new InvalidTokenException("Invalid mobile OTP.");
+        }
+        if (request.getCnicNumber() != null && !request.getCnicNumber().isBlank()
+                && userRepository.existsByCnicNumber(request.getCnicNumber().trim())) {
+            throw new UserAlreadyExistsException("An account with this CNIC already exists.");
+        }
+        String npId = request.getNeuroPayId() != null && !request.getNeuroPayId().isBlank()
+                ? request.getNeuroPayId().toLowerCase().trim()
+                : null;
+        if (npId != null && userRepository.existsByNeuroPayId(npId)) {
+            throw new UserAlreadyExistsException("This NeuroPay ID is already taken.");
+        }
+        if (request.getDateOfBirth() != null
+                && Period.between(request.getDateOfBirth(), LocalDate.now()).getYears() < 18) {
+            throw new InvalidTokenException("You must be at least 18 years old to open a NeuroPay wallet.");
         }
 
         String virtualCardNumber = virtualCardService.generateUniqueVirtualCardNumber();
 
         User user = User.builder()
-                .fullName(request.getFullName())
-                .email(request.getEmail().toLowerCase().trim())
+                .fullName(request.getFullName().trim())
+                .email(cleanEmail)
                 .password(passwordEncoder.encode(request.getPassword()))
-                .phoneNumber(request.getPhoneNumber())
+                .phoneNumber(cleanPhone)
                 .virtualCardNumber(virtualCardNumber)
+                .cnicNumber(request.getCnicNumber() != null && !request.getCnicNumber().isBlank()
+                        ? request.getCnicNumber().trim() : null)
+                .cnicFrontImage(request.getCnicFrontImage())
+                .cnicBackImage(request.getCnicBackImage())
+                .selfieImage(request.getSelfieImage())
+                .address(request.getAddress())
+                .dateOfBirth(request.getDateOfBirth())
+                .neuroPayId(npId)
+                .mpinHash(request.getMpin() != null && !request.getMpin().isBlank()
+                        ? passwordEncoder.encode(request.getMpin().trim()) : null)
                 .role(Role.CUSTOMER)
                 .build();
 
@@ -69,33 +144,42 @@ public class AuthServiceImpl implements AuthService {
         virtualCardService.saveVirtualCard(user, null, virtualCardNumber);
         walletService.createWalletForUser(user);
 
-        // Send welcome email asynchronously
-        mailService.sendWelcomeEmail(user.getEmail(), user.getFullName(), virtualCardNumber);
+        // Send welcome email asynchronously if email was provided
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            mailService.sendWelcomeEmail(user.getEmail(), user.getFullName(), virtualCardNumber);
+        }
 
         String accessToken = jwtService.generateToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
-        log.info("New user registered: {}", user.getEmail());
+        log.info("New user registered: {}", user.getUsername());
 
         return ApiResponse.success("Account created successfully! Welcome to NeuroPay.", buildAuthResponse(user, accessToken, refreshToken));
     }
 
     @Override
     public ApiResponse<AuthResponse> signIn(SignInRequest request) {
+        String identifier;
+        if (request.getPhoneNumber() != null && !request.getPhoneNumber().isBlank()) {
+            identifier = request.getPhoneNumber().replaceAll("\\D", "");
+        } else if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            identifier = request.getEmail().toLowerCase().trim();
+        } else {
+            throw new InvalidTokenException("Mobile number is required.");
+        }
+
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail().toLowerCase().trim(),
-                        request.getPassword()
-                )
+                new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
         );
 
-        User user = userRepository.findByEmail(request.getEmail().toLowerCase().trim())
+        User user = userRepository.findByPhoneNumber(identifier)
+                .or(() -> userRepository.findByEmail(identifier))
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
         String accessToken = jwtService.generateToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
-        log.info("User signed in: {}", user.getEmail());
+        log.info("User signed in: {}", user.getUsername());
 
         return ApiResponse.success("Signed in successfully.", buildAuthResponse(user, accessToken, refreshToken));
     }
@@ -165,6 +249,8 @@ public class AuthServiceImpl implements AuthService {
                         .email(user.getEmail())
                         .phoneNumber(user.getPhoneNumber())
                         .virtualCardNumber(user.getVirtualCardNumber())
+                        .neuroPayId(user.getNeuroPayId())
+                        .hasMpin(user.getMpinHash() != null && !user.getMpinHash().isBlank())
                         .role(user.getRole().name())
                         .build())
                 .build();

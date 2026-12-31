@@ -14,13 +14,23 @@ export const API_BASE_URL = getBaseUrl();
 
 export interface SignUpParams {
   fullName: string;
-  email: string;
-  password?: string; // Optional if you already have custom password fields
+  email?: string;
+  password?: string;
   phoneNumber: string;
+  cnicNumber?: string;
+  cnicFrontImage?: string;
+  cnicBackImage?: string;
+  selfieImage?: string;
+  address?: string;
+  dateOfBirth?: string;
+  neuroPayId?: string;
+  mpin?: string;
+  otp?: string;
 }
 
 export interface SignInParams {
-  email: string;
+  phoneNumber?: string;
+  email?: string;
   password?: string;
 }
 
@@ -39,6 +49,8 @@ export interface UserInfo {
   email: string;
   phoneNumber: string;
   virtualCardNumber: string;
+  neuroPayId?: string;
+  hasMpin?: boolean;
   role: string;
 }
 
@@ -363,8 +375,31 @@ export interface UserSettingsData {
   pushNotificationsEnabled: boolean;
 }
 
+export interface UserProfileData {
+  fullName: string;
+  phoneNumber: string;
+  email: string | null;
+  neuroPayId: string | null;
+  cnicNumber: string | null;
+  dateOfBirth: string | null;
+  address: string | null;
+  virtualCardNumber: string;
+  selfieImage: string | null;
+  hasCnicFront: boolean;
+  hasCnicBack: boolean;
+  hasMpin: boolean;
+}
+
 export const userApi = {
   getSettings: (token: string) => authorizedRequest<UserSettingsData>("/users/me/settings", token),
+
+  getProfile: (token: string) => authorizedRequest<UserProfileData>("/users/me/profile", token),
+
+  updateProfile: (token: string, payload: { fullName?: string; address?: string }) =>
+    authorizedRequest<UserProfileData>("/users/me/profile", token, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
 
   updateBudgetCap: (token: string, budgetCap: number | null) =>
     authorizedRequest<UserSettingsData>("/users/me/budget-cap", token, {
@@ -376,6 +411,24 @@ export const userApi = {
     authorizedRequest<void>("/users/me/push-token", token, {
       method: "POST",
       body: JSON.stringify({ token: pushToken }),
+    }),
+
+  verifyMpin: (token: string, mpin: string) =>
+    authorizedRequest<{ verified: boolean }>("/users/me/verify-mpin", token, {
+      method: "POST",
+      body: JSON.stringify({ mpin }),
+    }),
+
+  sendMpinOtp: (token: string, phoneNumber: string) =>
+    authorizedRequest<void>("/users/me/mpin/send-otp", token, {
+      method: "POST",
+      body: JSON.stringify({ phoneNumber }),
+    }),
+
+  changeMpin: (token: string, otp: string, newMpin: string) =>
+    authorizedRequest<void>("/users/me/change-mpin", token, {
+      method: "POST",
+      body: JSON.stringify({ otp, newMpin }),
     }),
 };
 
@@ -472,4 +525,21 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify(params),
     }),
+
+  sendOtp: (phoneNumber: string) =>
+    request<void>("/auth/send-otp", {
+      method: "POST",
+      body: JSON.stringify({ phoneNumber }),
+    }),
+
+  verifyOtp: (phoneNumber: string, otp: string) =>
+    request<void>("/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ phoneNumber, otp }),
+    }),
+
+  checkNeuroPayId: (id: string) =>
+    request<{ available: boolean; valid: boolean; suggestion: string }>(
+      `/auth/check-neuropay-id?id=${encodeURIComponent(id)}`
+    ),
 };
