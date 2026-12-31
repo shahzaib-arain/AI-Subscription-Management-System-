@@ -8,7 +8,15 @@ export function isValidEmail(email: string): boolean {
 }
 
 export function isValidPhone(phone: string): boolean {
-  return /^\+?[1-9]\d{1,14}$/.test(phone.replace(/\s+/g, ""));
+  return /^03\d{9}$/.test(phone.replace(/\D/g, ""));
+}
+
+export function sanitizePakistaniPhone(input: string): string {
+  const digits = input.replace(/\D/g, "").slice(0, 11);
+  if (digits.length > 0 && digits[0] !== "0") {
+    return "";
+  }
+  return digits;
 }
 
 export type PasswordStrengthLevel = 1 | 2 | 3;

@@ -19,6 +19,6 @@ public class SignUpRequest {
     private String password;
 
     @NotBlank(message = "Phone number is required")
-    @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "Please provide a valid phone number")
+    @Pattern(regexp = "^03\\d{9}$|^\\+?[1-9]\\d{1,14}$", message = "Please provide a valid Pakistani mobile number (e.g. 03123456789)")
     private String phoneNumber;
 }

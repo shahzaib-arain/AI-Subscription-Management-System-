@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter, Link } from "expo-router";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
-import { Mail, Lock, ArrowRight, CheckCircle2 } from "lucide-react-native";
+import { Mail, Lock, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 
 import KeyboardAvoidingWrapper from "../../components/KeyboardAvoidingWrapper";
@@ -16,6 +16,7 @@ export default function SignInPage() {
   const { login, error: apiError, clearError } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -113,7 +114,7 @@ export default function SignInPage() {
               value={password}
               onChangeText={setPassword}
               style={styles.input}
-              secureTextEntry
+              secureTextEntry={!showPassword}
               onFocus={() => setFocused("password")}
               onBlur={() => setFocused(null)}
               selectionColor="#14ed9e"
@@ -121,6 +122,9 @@ export default function SignInPage() {
               importantForAutofill="no"
               blurOnSubmit={false}
             />
+            <TouchableOpacity onPress={() => setShowPassword((p) => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              {showPassword ? <EyeOff size={18} color="#7e828d" /> : <Eye size={18} color="#7e828d" />}
+            </TouchableOpacity>
           </View>
         </View>
         

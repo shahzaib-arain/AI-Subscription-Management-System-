@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter, useLocalSearchParams, Link } from "expo-router";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
-import { Lock, ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react-native";
+import { Lock, ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff } from "lucide-react-native";
 
 import KeyboardAvoidingWrapper from "../../components/KeyboardAvoidingWrapper";
 import PasswordStrengthMeter from "../../components/ui/PasswordStrengthMeter";
@@ -15,6 +15,8 @@ export default function ResetPasswordPage() {
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -120,13 +122,16 @@ export default function ResetPasswordPage() {
                     value={password}
                     onChangeText={setPassword}
                     style={styles.input}
-                    secureTextEntry
+                    secureTextEntry={!showPassword}
                     onFocus={() => setFocused("password")}
                     onBlur={() => setFocused(null)}
                     selectionColor="#14ed9e"
                     autoComplete="off"
                     importantForAutofill="no"
                   />
+                  <TouchableOpacity onPress={() => setShowPassword((p) => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                    {showPassword ? <EyeOff size={18} color="#7e828d" /> : <Eye size={18} color="#7e828d" />}
+                  </TouchableOpacity>
                 </View>
                 <PasswordStrengthMeter password={password} />
               </View>
@@ -146,14 +151,19 @@ export default function ResetPasswordPage() {
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                     style={styles.input}
-                    secureTextEntry
+                    secureTextEntry={!showConfirmPassword}
                     onFocus={() => setFocused("confirm")}
                     onBlur={() => setFocused(null)}
                     selectionColor="#14ed9e"
                     autoComplete="off"
                     importantForAutofill="no"
                   />
-                  {isConfirmValid && <CheckCircle2 size={18} color="#14ed9e" />}
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    {isConfirmValid && <CheckCircle2 size={18} color="#14ed9e" />}
+                    <TouchableOpacity onPress={() => setShowConfirmPassword((p) => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      {showConfirmPassword ? <EyeOff size={18} color="#7e828d" /> : <Eye size={18} color="#7e828d" />}
+                    </TouchableOpacity>
+                  </View>
                 </View>
                 {confirmError && <Text style={styles.fieldErrorText}>{confirmError}</Text>}
               </View>

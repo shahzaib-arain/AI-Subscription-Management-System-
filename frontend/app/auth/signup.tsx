@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
 import { useRouter, Link } from "expo-router";
 import Animated, { FadeInDown, FadeOutUp } from "react-native-reanimated";
-import { Mail, Lock, User, ArrowRight, Phone, CheckCircle2 } from "lucide-react-native";
+import { Mail, Lock, User, ArrowRight, Phone, CheckCircle2, Eye, EyeOff } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 
 import KeyboardAvoidingWrapper from "../../components/KeyboardAvoidingWrapper";
 import PasswordStrengthMeter from "../../components/ui/PasswordStrengthMeter";
-import { MIN_PASSWORD_LENGTH, isValidEmail, isValidPhone } from "../../utils/validation";
+import { MIN_PASSWORD_LENGTH, isValidEmail, isValidPhone, sanitizePakistaniPhone } from "../../utils/validation";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
 
 export default function SignUpPage() {
@@ -19,6 +19,8 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -39,8 +41,8 @@ export default function SignUpPage() {
   // the problem immediately instead of only after pressing "Create Account".
   const emailError = email.length > 0 && !isValidEmail(email) ? "Enter a valid email address." : null;
   const phoneError =
-    phoneNumber.length > 0 && !isValidPhone(phoneNumber.replace(/\s+/g, ""))
-      ? "Enter a valid phone number (e.g. +923001234567)."
+    phoneNumber.length > 0 && !isValidPhone(phoneNumber)
+      ? "Enter an 11-digit number starting with 03 (e.g. 03123456789)."
       : null;
   const confirmError =
     confirmPassword.length > 0 && confirmPassword !== password ? "Passwords do not match." : null;
@@ -62,9 +64,9 @@ export default function SignUpPage() {
       return;
     }
 
-    const cleanPhone = phoneNumber.replace(/\s+/g, "");
+    const cleanPhone = phoneNumber.replace(/\D/g, "");
     if (!isValidPhone(cleanPhone)) {
-      setValidationError("Enter a valid phone number (e.g. +1234567890 or 923001234567).");
+      setValidationError("Enter an 11-digit Pakistani mobile number starting with 03 (e.g. 03123456789).");
       return;
     }
 
@@ -164,12 +166,13 @@ export default function SignUpPage() {
             <View style={[styles.inputWrapper, phoneError && styles.inputWrapperError]}>
               <Phone size={20} color={phoneError ? "#f52222" : focused === "phone" ? "#14ed9e" : "#7e828d"} style={styles.inputIcon} />
               <TextInput
-                placeholder="Phone Number (e.g. +923123456789)"
+                placeholder="Mobile Number (e.g. 03123456789)"
                 placeholderTextColor="#7e828d"
                 value={phoneNumber}
-                onChangeText={setPhoneNumber}
+                onChangeText={(t) => setPhoneNumber(sanitizePakistaniPhone(t))}
                 style={styles.input}
-                keyboardType="phone-pad"
+                keyboardType="number-pad"
+                maxLength={11}
                 onFocus={() => setFocused("phone")}
                 onBlur={() => setFocused(null)}
                 selectionColor="#14ed9e"
@@ -192,7 +195,7 @@ export default function SignUpPage() {
                 value={password}
                 onChangeText={setPassword}
                 style={styles.input}
-                secureTextEntry
+                secureTextEntry={!showPassword}
                 onFocus={() => setFocused("password")}
                 onBlur={() => setFocused(null)}
                 selectionColor="#14ed9e"
@@ -200,6 +203,9 @@ export default function SignUpPage() {
                 importantForAutofill="no"
                 blurOnSubmit={false}
               />
+              <TouchableOpacity onPress={() => setShowPassword((p) => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                {showPassword ? <EyeOff size={18} color="#7e828d" /> : <Eye size={18} color="#7e828d" />}
+              </TouchableOpacity>
             </View>
             <PasswordStrengthMeter password={password} />
           </View>
@@ -214,7 +220,7 @@ export default function SignUpPage() {
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 style={styles.input}
-                secureTextEntry
+                secureTextEntry={!showConfirmPassword}
                 onFocus={() => setFocused("confirm")}
                 onBlur={() => setFocused(null)}
                 selectionColor="#14ed9e"
@@ -222,7 +228,12 @@ export default function SignUpPage() {
                 importantForAutofill="no"
                 blurOnSubmit={false}
               />
-              {isConfirmValid && <CheckCircle2 size={18} color="#14ed9e" />}
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                {isConfirmValid && <CheckCircle2 size={18} color="#14ed9e" />}
+                <TouchableOpacity onPress={() => setShowConfirmPassword((p) => !p)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  {showConfirmPassword ? <EyeOff size={18} color="#7e828d" /> : <Eye size={18} color="#7e828d" />}
+                </TouchableOpacity>
+              </View>
             </View>
             {confirmError && <Text style={styles.fieldErrorText}>{confirmError}</Text>}
           </View>
