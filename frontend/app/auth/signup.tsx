@@ -503,6 +503,13 @@ export default function SignUpPage() {
           {displayError && (
             <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutUp.duration(200)} style={styles.noticeAlert}>
               <Text style={styles.noticeAlertText}>{displayError}</Text>
+              {displayError.toLowerCase().includes("already registered") && (
+                <TouchableOpacity onPress={() => router.replace("/auth/login")} style={{ marginTop: 6 }}>
+                  <Text style={[styles.noticeAlertText, { textDecorationLine: "underline", fontFamily: "Manrope_800ExtraBold" }]}>
+                    Go to Sign In &rarr;
+                  </Text>
+                </TouchableOpacity>
+              )}
             </Animated.View>
           )}
 

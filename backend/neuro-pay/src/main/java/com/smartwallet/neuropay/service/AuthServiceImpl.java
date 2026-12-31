@@ -58,7 +58,7 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidTokenException("Enter a valid 11-digit Pakistani mobile number starting with 03.");
         }
         if (userRepository.existsByPhoneNumber(clean)) {
-            throw new UserAlreadyExistsException("This mobile number is already registered.");
+            throw new UserAlreadyExistsException("This mobile number is already registered. Please sign in instead.");
         }
         log.info("Simulated mobile OTP {} generated for {}", DEMO_MOBILE_OTP, clean);
         return ApiResponse.success("OTP sent to " + clean + ".", null);
@@ -128,7 +128,7 @@ public class AuthServiceImpl implements AuthService {
         }
         String cleanPhone = request.getPhoneNumber().replaceAll("\\D", "");
         if (userRepository.existsByPhoneNumber(cleanPhone)) {
-            throw new UserAlreadyExistsException("This mobile number is already registered.");
+            throw new UserAlreadyExistsException("This mobile number is already registered. Please sign in instead.");
         }
         if (request.getOtp() != null && !request.getOtp().isBlank() && !DEMO_MOBILE_OTP.equals(request.getOtp().trim())) {
             throw new InvalidTokenException("Invalid mobile OTP.");
