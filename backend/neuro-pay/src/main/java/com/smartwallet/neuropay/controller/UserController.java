@@ -60,6 +60,9 @@ public class UserController {
         if (body.containsKey("address") && body.get("address") != null) {
             fresh.setAddress(body.get("address").trim());
         }
+        if (body.containsKey("selfieImage") && body.get("selfieImage") != null && !body.get("selfieImage").isBlank()) {
+            fresh.setSelfieImage(body.get("selfieImage"));
+        }
         userRepository.save(fresh);
         return getProfile(fresh);
     }

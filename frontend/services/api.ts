@@ -395,7 +395,7 @@ export const userApi = {
 
   getProfile: (token: string) => authorizedRequest<UserProfileData>("/users/me/profile", token),
 
-  updateProfile: (token: string, payload: { fullName?: string; address?: string }) =>
+  updateProfile: (token: string, payload: { fullName?: string; address?: string; selfieImage?: string }) =>
     authorizedRequest<UserProfileData>("/users/me/profile", token, {
       method: "PUT",
       body: JSON.stringify(payload),

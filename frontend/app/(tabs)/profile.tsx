@@ -16,6 +16,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as LocalAuthentication from "expo-local-authentication";
+import * as ImagePicker from "expo-image-picker";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   Shield,
@@ -30,6 +31,7 @@ import {
   Phone,
   AtSign,
   User,
+  Camera,
 } from "lucide-react-native";
 import { useAuth } from "../../context/AuthContext";
 import { useSubscriptions } from "../../context/SubscriptionsContext";
@@ -183,6 +185,62 @@ export default function ProfilePage() {
     router.replace("/auth/login");
   };
 
+  const handleUploadAvatar = () => {
+    if (!token) return;
+    const launch = async (useCamera: boolean) => {
+      try {
+        if (useCamera) {
+          const perm = await ImagePicker.requestCameraPermissionsAsync();
+          if (!perm.granted) {
+            setSaveError("Camera permission is required.");
+            return;
+          }
+          const res = await ImagePicker.launchCameraAsync({
+            mediaTypes: ["images"],
+            cameraType: ImagePicker.CameraType.front,
+            quality: 0.4,
+            base64: true,
+          });
+          if (!res.canceled && res.assets[0]) {
+            const uri = res.assets[0].base64
+              ? `data:image/jpeg;base64,${res.assets[0].base64}`
+              : res.assets[0].uri;
+            const updated = await userApi.updateProfile(token, { selfieImage: uri });
+            setProfile(updated.data);
+            setSaveSuccess("Profile picture updated.");
+          }
+        } else {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            setSaveError("Gallery permission is required.");
+            return;
+          }
+          const res = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            quality: 0.4,
+            base64: true,
+          });
+          if (!res.canceled && res.assets[0]) {
+            const uri = res.assets[0].base64
+              ? `data:image/jpeg;base64,${res.assets[0].base64}`
+              : res.assets[0].uri;
+            const updated = await userApi.updateProfile(token, { selfieImage: uri });
+            setProfile(updated.data);
+            setSaveSuccess("Profile picture updated.");
+          }
+        }
+      } catch (err: any) {
+        setSaveError(err?.message || "Could not update profile picture.");
+      }
+    };
+
+    RNAlert.alert("Update Profile Picture", "Choose how to upload your photo:", [
+      { text: "Take Photo", onPress: () => launch(true) },
+      { text: "Choose from Gallery", onPress: () => launch(false) },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
+
   const displayName = profile?.fullName || user?.fullName || "NeuroPay User";
   const displayPhone = formatDisplayPhone(profile?.phoneNumber || user?.phoneNumber);
   const displayHandle = profile?.neuroPayId || user?.neuroPayId;
@@ -205,7 +263,7 @@ export default function ProfilePage() {
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Hero Avatar & Identity */}
         <Animated.View entering={FadeInUp.duration(400)} style={styles.avatarContainer}>
-          <View style={styles.avatarRing}>
+          <TouchableOpacity style={styles.avatarRing} onPress={handleUploadAvatar} activeOpacity={0.85}>
             {profile?.selfieImage ? (
               <Image source={{ uri: profile.selfieImage }} style={styles.avatarPhoto} />
             ) : (
@@ -213,7 +271,10 @@ export default function ProfilePage() {
                 <Text style={styles.avatarText}>{initials || "NP"}</Text>
               </View>
             )}
-          </View>
+            <View style={styles.avatarCameraBadge}>
+              <Camera size={13} color="#0d0e12" />
+            </View>
+          </TouchableOpacity>
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.phoneSub}>{displayPhone}</Text>
           {displayHandle && (
@@ -443,6 +504,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarPhoto: { width: "100%", height: "100%", borderRadius: 42 },
+  avatarCameraBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#14ed9e",
+    borderWidth: 2,
+    borderColor: "#0d0e12",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   avatarText: { color: "#0d0e12", fontSize: 28, fontFamily: "Manrope_800ExtraBold" },
   name: { color: "#fcfcfc", fontSize: 22, fontFamily: "Manrope_800ExtraBold" },
   phoneSub: { color: "#8a8f9e", fontSize: 13.5, marginTop: 3, fontFamily: "Manrope_500Medium" },
