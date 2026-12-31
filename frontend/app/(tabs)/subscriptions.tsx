@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   ScrollView,
   View,
@@ -26,19 +26,12 @@ export default function SubscriptionsPage() {
   const router = useRouter();
   const { subscriptions, plans, loading, error, refresh } = useSubscriptions();
 
-  const [segment, setSegment] = useState<SegmentMode>("NOT_INTEGRATED");
-  const [segmentInitialized, setSegmentInitialized] = useState(false);
+  const [segment, setSegment] = useState<SegmentMode | null>(null);
+  const activeSegment: SegmentMode = segment ?? (subscriptions.length > 0 ? "INTEGRATED" : "NOT_INTEGRATED");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   const [refreshing, setRefreshing] = useState(false);
-
-  useEffect(() => {
-    if (!loading && !segmentInitialized) {
-      setSegment(subscriptions.length > 0 ? "INTEGRATED" : "NOT_INTEGRATED");
-      setSegmentInitialized(true);
-    }
-  }, [loading, subscriptions.length, segmentInitialized]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -157,21 +150,21 @@ export default function SubscriptionsPage() {
       {/* Segmented Switcher: Subscribed vs Discover */}
       <View style={styles.segmentContainer}>
         <TouchableOpacity
-          style={[styles.segmentBtn, segment === "INTEGRATED" && styles.segmentBtnActive]}
+          style={[styles.segmentBtn, activeSegment === "INTEGRATED" && styles.segmentBtnActive]}
           onPress={() => setSegment("INTEGRATED")}
         >
-          <CreditCard size={15} color={segment === "INTEGRATED" ? "#0d0e12" : "#7e828d"} />
-          <Text style={[styles.segmentText, segment === "INTEGRATED" && styles.segmentTextActive]}>
+          <CreditCard size={15} color={activeSegment === "INTEGRATED" ? "#0d0e12" : "#7e828d"} />
+          <Text style={[styles.segmentText, activeSegment === "INTEGRATED" && styles.segmentTextActive]}>
             Subscribed
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.segmentBtn, segment === "NOT_INTEGRATED" && styles.segmentBtnActive]}
+          style={[styles.segmentBtn, activeSegment === "NOT_INTEGRATED" && styles.segmentBtnActive]}
           onPress={() => setSegment("NOT_INTEGRATED")}
         >
-          <Sparkles size={15} color={segment === "NOT_INTEGRATED" ? "#0d0e12" : "#7e828d"} />
-          <Text style={[styles.segmentText, segment === "NOT_INTEGRATED" && styles.segmentTextActive]}>
+          <Sparkles size={15} color={activeSegment === "NOT_INTEGRATED" ? "#0d0e12" : "#7e828d"} />
+          <Text style={[styles.segmentText, activeSegment === "NOT_INTEGRATED" && styles.segmentTextActive]}>
             Discover
           </Text>
         </TouchableOpacity>
@@ -184,7 +177,7 @@ export default function SubscriptionsPage() {
           value={search}
           onChangeText={setSearch}
           placeholder={
-            segment === "INTEGRATED" ? "Search active subscriptions..." : "Search 20+ platforms & plans..."
+            activeSegment === "INTEGRATED" ? "Search active subscriptions..." : "Search 20+ platforms & plans..."
           }
           placeholderTextColor="#7e828d"
           style={styles.searchInput}
@@ -193,12 +186,12 @@ export default function SubscriptionsPage() {
 
       {/* Filter Chips */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
-        {(segment === "INTEGRATED" ? STATUS_FILTERS : categories).map((chip) => {
-          const active = segment === "INTEGRATED" ? statusFilter === chip : categoryFilter === chip;
+        {(activeSegment === "INTEGRATED" ? STATUS_FILTERS : categories).map((chip) => {
+          const active = activeSegment === "INTEGRATED" ? statusFilter === chip : categoryFilter === chip;
           return (
             <TouchableOpacity
               key={chip}
-              onPress={() => (segment === "INTEGRATED" ? setStatusFilter(chip) : setCategoryFilter(chip))}
+              onPress={() => (activeSegment === "INTEGRATED" ? setStatusFilter(chip) : setCategoryFilter(chip))}
               style={[styles.tabButton, active && styles.tabButtonActive]}
             >
               <Text style={[styles.tabText, active && styles.tabTextActive]}>{chip}</Text>
@@ -208,7 +201,7 @@ export default function SubscriptionsPage() {
       </ScrollView>
 
       {/* Content */}
-      {segment === "INTEGRATED" ? (
+      {activeSegment === "INTEGRATED" ? (
         filteredIntegrated.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>

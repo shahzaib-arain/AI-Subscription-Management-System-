@@ -12,4 +12,6 @@ public interface AuthService {
     ApiResponse<Void> sendMobileOtp(String phoneNumber);
     ApiResponse<Void> verifyMobileOtp(String phoneNumber, String otp);
     ApiResponse<java.util.Map<String, Object>> checkNeuroPayId(String neuroPayId);
+    ApiResponse<Void> sendForgotPasswordOtp(String phoneNumber);
+    ApiResponse<Void> resetPasswordByPhoneOtp(String phoneNumber, String otp, String newPassword);
 }

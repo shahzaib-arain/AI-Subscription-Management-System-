@@ -542,4 +542,16 @@ export const authApi = {
     request<{ available: boolean; valid: boolean; suggestion: string }>(
       `/auth/check-neuropay-id?id=${encodeURIComponent(id)}`
     ),
+
+  sendForgotPasswordOtp: (phoneNumber: string) =>
+    request<void>("/auth/forgot-password/send-otp", {
+      method: "POST",
+      body: JSON.stringify({ phoneNumber }),
+    }),
+
+  resetPasswordByOtp: (phoneNumber: string, otp: string, newPassword: string) =>
+    request<void>("/auth/forgot-password/reset", {
+      method: "POST",
+      body: JSON.stringify({ phoneNumber, otp, newPassword }),
+    }),
 };

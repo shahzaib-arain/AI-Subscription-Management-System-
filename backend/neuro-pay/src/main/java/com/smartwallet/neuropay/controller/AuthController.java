@@ -71,4 +71,18 @@ public class AuthController {
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> checkNeuroPayId(@RequestParam String id) {
         return ResponseEntity.ok(authService.checkNeuroPayId(id));
     }
+
+    @PostMapping("/forgot-password/send-otp")
+    public ResponseEntity<ApiResponse<Void>> sendForgotPasswordOtp(@RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.ok(authService.sendForgotPasswordOtp(body.get("phoneNumber")));
+    }
+
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<ApiResponse<Void>> resetPasswordByOtp(@RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.ok(authService.resetPasswordByPhoneOtp(
+                body.get("phoneNumber"),
+                body.get("otp"),
+                body.get("newPassword")
+        ));
+    }
 }

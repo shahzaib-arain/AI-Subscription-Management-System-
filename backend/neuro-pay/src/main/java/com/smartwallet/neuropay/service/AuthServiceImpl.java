@@ -89,6 +89,35 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    public ApiResponse<Void> sendForgotPasswordOtp(String phoneNumber) {
+        String clean = phoneNumber == null ? "" : phoneNumber.replaceAll("\\D", "");
+        if (!clean.matches("^03\\d{9}$")) {
+            throw new InvalidTokenException("Enter a valid 11-digit Pakistani mobile number starting with 03.");
+        }
+        userRepository.findByPhoneNumber(clean)
+                .orElseThrow(() -> new ResourceNotFoundException("No account found with this mobile number."));
+        log.info("Simulated forgot-password OTP {} generated for {}", DEMO_MOBILE_OTP, clean);
+        return ApiResponse.success("OTP sent to " + clean + ".", null);
+    }
+
+    @Override
+    @Transactional
+    public ApiResponse<Void> resetPasswordByPhoneOtp(String phoneNumber, String otp, String newPassword) {
+        String clean = phoneNumber == null ? "" : phoneNumber.replaceAll("\\D", "");
+        if (otp == null || !DEMO_MOBILE_OTP.equals(otp.trim())) {
+            throw new InvalidTokenException("Invalid OTP. Please try again.");
+        }
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new InvalidTokenException("Password must be at least 8 characters.");
+        }
+        User user = userRepository.findByPhoneNumber(clean)
+                .orElseThrow(() -> new ResourceNotFoundException("No account found with this mobile number."));
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        return ApiResponse.success("Password reset successfully. Please sign in.", null);
+    }
+
+    @Override
     @Transactional
     public ApiResponse<AuthResponse> signUp(SignUpRequest request) {
         String cleanEmail = (request.getEmail() != null && !request.getEmail().isBlank())
