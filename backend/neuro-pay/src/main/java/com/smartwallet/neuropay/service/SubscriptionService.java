@@ -16,4 +16,5 @@ public interface SubscriptionService {
     ApiResponse<SubscriptionResponse> renewSubscription(User user, Long subscriptionId);
     ApiResponse<SubscriptionResponse> confirmRenewal(User user, Long subscriptionId);
     ApiResponse<List<TransactionResponse>> getSubscriptionHistory(User user, Long subscriptionId);
+    ApiResponse<Void> deleteSubscription(User user, Long subscriptionId);
 }

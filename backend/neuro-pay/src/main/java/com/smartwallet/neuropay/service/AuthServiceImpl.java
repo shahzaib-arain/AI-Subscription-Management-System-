@@ -66,6 +66,7 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
         userRepository.save(user);
+        virtualCardService.saveVirtualCard(user, null, virtualCardNumber);
         walletService.createWalletForUser(user);
 
         // Send welcome email asynchronously

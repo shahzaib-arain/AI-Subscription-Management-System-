@@ -1,6 +1,7 @@
 package com.smartwallet.neuropay.entity;
 
 import com.smartwallet.neuropay.enums.Role;
+import com.smartwallet.neuropay.security.AesAttributeConverter;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -37,8 +38,9 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String phoneNumber;
 
-    @Column(unique = true, nullable = false, length = 19)
-    private String virtualCardNumber; // Format: XXXX-XXXX-XXXX-XXXX
+    @Convert(converter = AesAttributeConverter.class)
+    @Column(unique = true, nullable = false, length = 255)
+    private String virtualCardNumber; // Format: XXXX-XXXX-XXXX-XXXX (AES-256 encrypted at rest)
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(30)")

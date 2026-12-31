@@ -34,6 +34,8 @@ public class WalletController {
     private final WalletService walletService;
     private final StripeService stripeService;
     private final LocalWalletGatewayService localWalletGatewayService;
+    private final com.smartwallet.neuropay.service.VirtualCardService virtualCardService;
+    private final com.smartwallet.neuropay.repository.UserRepository userRepository;
 
     @GetMapping
     public ApiResponse<WalletResponse> getWallet(@AuthenticationPrincipal User user) {
@@ -104,5 +106,11 @@ public class WalletController {
             @Valid @RequestBody LocalDepositConfirmRequest request
     ) {
         return localWalletGatewayService.confirmDeposit(user, request);
+    }
+
+    @PostMapping("/virtual-card/regenerate")
+    public ApiResponse<String> regenerateVirtualCard(@AuthenticationPrincipal User user) {
+        var vc = virtualCardService.issueVirtualCardForUser(user, null);
+        return ApiResponse.success("Virtual card regenerated.", vc.getCardNumber());
     }
 }

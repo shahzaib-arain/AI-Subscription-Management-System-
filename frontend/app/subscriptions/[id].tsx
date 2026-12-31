@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { ScrollView, View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Switch } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { FadeInUp, FadeInDown, FadeOutUp } from "react-native-reanimated";
-import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp, RefreshCw, Check, Sparkles, CalendarClock } from "lucide-react-native";
+import { ArrowLeft, Pause, Ban, CheckCircle, TrendingUp, RefreshCw, Check, Sparkles, CalendarClock, Trash2 } from "lucide-react-native";
 import MerchantLinkButton from "../../components/ui/MerchantLinkButton";
 import MerchantLogo from "../../components/ui/MerchantLogo";
 import RenewalCountdown from "../../components/ui/RenewalCountdown";
@@ -14,7 +14,7 @@ import { statusColor, statusLabel, cycleSuffix, cycleLabel, FALLBACK_MERCHANT_EM
 import { formatTimestamp } from "../../utils/date";
 import { formatUsd, formatPkrLabel, USD_TO_PKR } from "../../utils/currency";
 
-type ActionKey = "resume" | "pause" | "cancel" | "renew" | "confirm";
+type ActionKey = "resume" | "pause" | "cancel" | "renew" | "confirm" | "remove";
 
 export default function SubscriptionDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +29,7 @@ export default function SubscriptionDetailPage() {
     setAutoRenew,
     renewSubscription,
     confirmRenewal,
+    deleteSubscription,
   } = useSubscriptions();
 
   const subscriptionId = Number(id);
@@ -67,6 +68,9 @@ export default function SubscriptionDetailPage() {
       } else if (key === "confirm") {
         await confirmRenewal(subscriptionId);
         setActionSuccess("Upcoming renewal confirmed.");
+      } else if (key === "remove") {
+        await deleteSubscription(subscriptionId);
+        router.back();
       }
     } catch (err: any) {
       setActionError(err?.message || "Couldn't update this subscription. Please try again.");
@@ -118,6 +122,8 @@ export default function SubscriptionDetailPage() {
   }
   if (sub.status !== "CANCELLED") {
     actions.push({ key: "cancel", label: "Block", icon: Ban, color: "#f52222" });
+  } else {
+    actions.push({ key: "remove", label: "Remove", icon: Trash2, color: "#ff4e83" });
   }
 
   return (

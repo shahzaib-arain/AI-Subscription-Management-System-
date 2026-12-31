@@ -164,6 +164,14 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         return ApiResponse.success("Payment history retrieved successfully.", history);
     }
 
+    @Override
+    @Transactional
+    public ApiResponse<Void> deleteSubscription(User user, Long subscriptionId) {
+        Subscription subscription = findOwnedSubscription(user, subscriptionId);
+        subscriptionRepository.delete(subscription);
+        return ApiResponse.success("Subscription removed.", null);
+    }
+
     // --- shared helpers — every status-changing action above routes through
     // these, so ownership checks and response mapping are each written once. ---
 

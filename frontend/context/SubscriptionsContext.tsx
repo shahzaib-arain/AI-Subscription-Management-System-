@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import { Platform } from "react-native";
+import * as Notifications from "expo-notifications";
 import { useAuth } from "./AuthContext";
 import {
   subscriptionApi,
@@ -22,6 +24,7 @@ interface SubscriptionsContextType {
   setAutoRenew: (id: number, enabled: boolean) => Promise<void>;
   renewSubscription: (id: number) => Promise<void>;
   confirmRenewal: (id: number) => Promise<void>;
+  deleteSubscription: (id: number) => Promise<void>;
   markAlertRead: (id: number) => Promise<void>;
   resolveAlert: (id: number, action?: string) => Promise<void>;
 }
@@ -35,6 +38,33 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
   const [plans, setPlans] = useState<PlanData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const notifiedAlertIds = useRef<Set<number>>(new Set());
+
+  const dispatchLocalOsNotifications = async (incoming: AlertData[]) => {
+    if (Platform.OS === "web") return;
+    const toNotify = incoming.filter(
+      (a) =>
+        !a.read &&
+        !a.resolved &&
+        (a.severity === "HIGH" || a.type === "RENEWAL_REMINDER") &&
+        !notifiedAlertIds.current.has(a.id)
+    );
+    for (const alert of toNotify) {
+      notifiedAlertIds.current.add(alert.id);
+      try {
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: alert.title,
+            body: alert.description,
+            sound: "default",
+          },
+          trigger: null,
+        });
+      } catch {
+        // Ignore if notification permissions were denied
+      }
+    }
+  };
 
   const load = async (activeToken: string) => {
     setLoading(true);
@@ -48,6 +78,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
       setSubscriptions(subscriptionsRes.data);
       setAlerts(alertsRes.data);
       setPlans(plansRes.data);
+      dispatchLocalOsNotifications(alertsRes.data);
     } catch (e: any) {
       setError(e.message || "Failed to load subscriptions.");
     } finally {
@@ -124,6 +155,12 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
     setAlerts((prev) => prev.map((a) => (a.id === id ? response.data : a)));
   };
 
+  const deleteSubscription = async (id: number) => {
+    if (!token) return;
+    await subscriptionApi.delete(token, id);
+    setSubscriptions((prev) => prev.filter((s) => s.id !== id));
+  };
+
   return (
     <SubscriptionsContext.Provider
       value={{
@@ -139,6 +176,7 @@ export const SubscriptionsProvider: React.FC<{ children: React.ReactNode }> = ({
         setAutoRenew,
         renewSubscription,
         confirmRenewal,
+        deleteSubscription,
         markAlertRead,
         resolveAlert,
       }}

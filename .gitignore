@@ -6,11 +6,19 @@ node_modules/
 # Java/Maven
 **/target/
 
+# Python / AI Service
+**/.venv/
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+
 # IDE files
 **/.idea/
+.vscode/
 
 # Expo
 .expo/
+**/.expo/
 dist/
 web-build/
 expo-env.d.ts
@@ -37,7 +45,12 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+**/.env
 .env*.local
+
+# OS
+Thumbs.db
 
 # typescript
 *.tsbuildinfo

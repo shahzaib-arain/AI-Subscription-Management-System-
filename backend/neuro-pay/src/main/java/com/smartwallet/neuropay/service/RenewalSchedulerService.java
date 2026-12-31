@@ -42,6 +42,7 @@ public class RenewalSchedulerService {
     private final WalletService walletService;
     private final StripeService stripeService;
     private final PushNotificationService pushNotificationService;
+    private final DetectionService detectionService;
 
     @Scheduled(initialDelay = 15000, fixedDelay = 3600000)
     @Transactional
@@ -147,7 +148,7 @@ public class RenewalSchedulerService {
             walletService.charge(sub.getUser(), sub.getAmount(), desc);
             stripeService.chargeSubscription(sub.getUser(), sub.getAmount(), "NeuroPay Auto-Renewal: " + merchantName);
 
-            transactionRepository.save(Transaction.builder()
+            Transaction savedTx = transactionRepository.save(Transaction.builder()
                     .user(sub.getUser())
                     .merchant(sub.getMerchant())
                     .amount(sub.getAmount())
@@ -156,6 +157,7 @@ public class RenewalSchedulerService {
                     .transactionDate(LocalDateTime.now())
                     .source(TransactionSource.MANUAL)
                     .build());
+            detectionService.analyzeNewTransaction(sub.getUser(), savedTx);
 
             int days = sub.getBillingCycle().lengthInDays();
             LocalDate nextDate = LocalDate.now().plusDays(days);

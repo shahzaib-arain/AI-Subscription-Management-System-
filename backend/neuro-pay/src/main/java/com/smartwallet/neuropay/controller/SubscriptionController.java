@@ -61,4 +61,9 @@ public class SubscriptionController {
     public ApiResponse<List<TransactionResponse>> history(@AuthenticationPrincipal User user, @PathVariable Long id) {
         return subscriptionService.getSubscriptionHistory(user, id);
     }
+
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> delete(@AuthenticationPrincipal User user, @PathVariable Long id) {
+        return subscriptionService.deleteSubscription(user, id);
+    }
 }

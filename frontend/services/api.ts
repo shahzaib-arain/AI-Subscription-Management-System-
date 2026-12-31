@@ -295,6 +295,9 @@ export const subscriptionApi = {
 
   getHistory: (token: string, id: number) =>
     authorizedRequest<TransactionHistoryEntry[]>(`/subscriptions/${id}/history`, token),
+
+  delete: (token: string, id: number) =>
+    authorizedRequest<void>(`/subscriptions/${id}`, token, { method: "DELETE" }),
 };
 
 export const alertApi = {
@@ -419,6 +422,30 @@ export interface SpendAnalyticsData {
 
 export const analyticsApi = {
   getSummary: (token: string) => authorizedRequest<SpendAnalyticsData>("/analytics/summary", token),
+};
+
+export interface GatewayChargeResult {
+  approved: boolean;
+  reason: string;
+  merchantName?: string;
+  amount?: number;
+  currency?: string;
+}
+
+export const gatewayApi = {
+  simulateCharge: (
+    token: string,
+    virtualCardNumber: string,
+    merchantName: string,
+    amount: number
+  ) =>
+    authorizedRequest<GatewayChargeResult>("/gateway/charge", token, {
+      method: "POST",
+      body: JSON.stringify({ virtualCardNumber, merchantName, amount }),
+    }),
+
+  regenerateVirtualCard: (token: string) =>
+    authorizedRequest<string>("/wallet/virtual-card/regenerate", token, { method: "POST" }),
 };
 
 export const authApi = {

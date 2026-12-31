@@ -15,8 +15,8 @@ import com.smartwallet.neuropay.repository.PlanRepository;
 import com.smartwallet.neuropay.repository.SubscriptionRepository;
 import com.smartwallet.neuropay.repository.TransactionRepository;
 import com.smartwallet.neuropay.util.CurrencyUtil;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +26,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class MarketplaceServiceImpl implements MarketplaceService {
 
@@ -35,6 +34,34 @@ public class MarketplaceServiceImpl implements MarketplaceService {
     private final TransactionRepository transactionRepository;
     private final WalletService walletService;
     private final StripeService stripeService;
+    private final DetectionService detectionService;
+
+    public MarketplaceServiceImpl(
+            PlanRepository planRepository,
+            SubscriptionRepository subscriptionRepository,
+            TransactionRepository transactionRepository,
+            WalletService walletService,
+            StripeService stripeService
+    ) {
+        this(planRepository, subscriptionRepository, transactionRepository, walletService, stripeService, null);
+    }
+
+    @Autowired
+    public MarketplaceServiceImpl(
+            PlanRepository planRepository,
+            SubscriptionRepository subscriptionRepository,
+            TransactionRepository transactionRepository,
+            WalletService walletService,
+            StripeService stripeService,
+            DetectionService detectionService
+    ) {
+        this.planRepository = planRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.transactionRepository = transactionRepository;
+        this.walletService = walletService;
+        this.stripeService = stripeService;
+        this.detectionService = detectionService;
+    }
 
     @Override
     public ApiResponse<List<PlanResponse>> getPlans() {
@@ -55,7 +82,7 @@ public class MarketplaceServiceImpl implements MarketplaceService {
         walletService.charge(user, chargePkr, "Subscribed to " + description);
         stripeService.chargeSubscription(user, chargePkr, "NeuroPay Subscription: " + description);
 
-        transactionRepository.save(Transaction.builder()
+        Transaction savedTx = transactionRepository.save(Transaction.builder()
                 .user(user)
                 .merchant(plan.getMerchant())
                 .amount(chargePkr)
@@ -64,6 +91,9 @@ public class MarketplaceServiceImpl implements MarketplaceService {
                 .transactionDate(LocalDateTime.now())
                 .source(TransactionSource.MANUAL)
                 .build());
+        if (detectionService != null) {
+            detectionService.analyzeNewTransaction(user, savedTx);
+        }
 
         Subscription subscription = subscriptionRepository
                 .findByUserIdAndMerchantId(user.getId(), plan.getMerchant().getId())

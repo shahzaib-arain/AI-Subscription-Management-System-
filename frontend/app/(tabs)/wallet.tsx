@@ -22,13 +22,15 @@ import {
   TrendingDown,
   ArrowUpRight,
   ChevronRight,
+  RefreshCw,
+  ShieldCheck,
 } from "lucide-react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { useAuth } from "../../context/AuthContext";
 import CreditCard from "../../components/ui/CreditCard";
 import { useAutoDismiss } from "../../hooks/use-auto-dismiss";
-import { walletApi, WalletTransactionData } from "../../services/api";
+import { walletApi, gatewayApi, WalletTransactionData } from "../../services/api";
 import { formatTimestamp } from "../../utils/date";
 import { formatPkr } from "../../utils/currency";
 
@@ -97,6 +99,56 @@ export default function WalletPage() {
   const [depositAmount, setDepositAmount] = useState("");
   const [isStripeLoading, setIsStripeLoading] = useState(false);
   const [depositError, setDepositError] = useState<string | null>(null);
+
+  // Virtual Card Gateway Test State
+  const [simMerchant, setSimMerchant] = useState("Netflix");
+  const [simAmount, setSimAmount] = useState("4400");
+  const [simLoading, setSimLoading] = useState(false);
+  const [simResult, setSimResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [regenLoading, setRegenLoading] = useState(false);
+
+  const handleRegenerateCard = async () => {
+    if (!token) return;
+    setRegenLoading(true);
+    setSimResult(null);
+    try {
+      const res = await gatewayApi.regenerateVirtualCard(token);
+      setSimResult({ ok: true, text: `New virtual card issued: ${res.data}` });
+      await refreshWallet();
+    } catch (err: any) {
+      setActionError(err?.message || "Could not regenerate virtual card.");
+    } finally {
+      setRegenLoading(false);
+    }
+  };
+
+  const handleSimulateGatewayCharge = async () => {
+    if (!token || !user?.virtualCardNumber) return;
+    const amt = parseFloat(simAmount);
+    if (!simMerchant.trim() || isNaN(amt) || amt <= 0) {
+      setSimResult({ ok: false, text: "Enter a valid merchant name and amount." });
+      return;
+    }
+    setSimLoading(true);
+    setSimResult(null);
+    try {
+      const res = await gatewayApi.simulateCharge(
+        token,
+        user.virtualCardNumber,
+        simMerchant.trim(),
+        amt
+      );
+      setSimResult({
+        ok: res.data.approved,
+        text: res.message || (res.data.approved ? "Approved via Virtual Card & Stripe." : "Declined."),
+      });
+      await refreshWallet();
+    } catch (err: any) {
+      setSimResult({ ok: false, text: err?.message || "Gateway charge failed." });
+    } finally {
+      setSimLoading(false);
+    }
+  };
 
   useEffect(() => {
     const date = new Date();
@@ -319,9 +371,201 @@ export default function WalletPage() {
           </View>
           <View style={styles.detailItem}>
             <Text style={styles.detailLabel}>Status</Text>
-            <Text style={[styles.detailValue, { color: isFrozen ? "#ff4e83" : "#14ed9e" }]}>
-              {isFrozen ? "FROZEN" : "ACTIVE"}
-            </Text>
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: 999,
+                backgroundColor: isFrozen ? "rgba(255, 78, 131, 0.14)" : "rgba(20, 237, 158, 0.14)",
+              }}
+            >
+              <Text style={{ color: isFrozen ? "#ff4e83" : "#14ed9e", fontSize: 11, fontFamily: "Manrope_800ExtraBold" }}>
+                {isFrozen ? "FROZEN" : "ACTIVE"}
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              marginTop: 14,
+              paddingVertical: 11,
+              borderRadius: 12,
+              backgroundColor: "rgba(78, 131, 255, 0.12)",
+              borderWidth: 1,
+              borderColor: "rgba(78, 131, 255, 0.3)",
+            }}
+            onPress={handleRegenerateCard}
+            disabled={regenLoading}
+            activeOpacity={0.8}
+          >
+            {regenLoading ? (
+              <ActivityIndicator size="small" color="#4e83ff" />
+            ) : (
+              <>
+                <RefreshCw size={14} color="#4e83ff" />
+                <Text style={{ color: "#4e83ff", fontSize: 12.5, fontFamily: "Manrope_700Bold" }}>
+                  Regenerate Virtual Card
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          {/* Virtual Card Gateway Simulator */}
+          <View
+            style={{
+              marginTop: 16,
+              padding: 14,
+              borderRadius: 14,
+              backgroundColor: "#0d0e12",
+              borderWidth: 1,
+              borderColor: "rgba(255,255,255,0.07)",
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <ShieldCheck size={14} color="#14ed9e" />
+                <Text style={{ color: "#fcfcfc", fontSize: 12, fontFamily: "Manrope_800ExtraBold", letterSpacing: 0.4 }}>
+                  VIRTUAL CARD GATEWAY TEST
+                </Text>
+              </View>
+              <Text style={{ color: "#7e828d", fontSize: 10.5, fontFamily: "Manrope_500Medium" }}>
+                Wallet + Stripe
+              </Text>
+            </View>
+
+            {/* Quick FYP Demo Presets */}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {[
+                { label: "Netflix", merchant: "Netflix", amt: "4400" },
+                { label: "Spotify", merchant: "Spotify", amt: "2780" },
+                { label: "Fraud Test", merchant: "XZMedia", amt: "8500" },
+              ].map((preset) => {
+                const active = simMerchant === preset.merchant;
+                return (
+                  <TouchableOpacity
+                    key={preset.label}
+                    onPress={() => {
+                      setSimMerchant(preset.merchant);
+                      setSimAmount(preset.amt);
+                      setSimResult(null);
+                    }}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                      backgroundColor: active ? "rgba(20, 237, 158, 0.16)" : "rgba(255,255,255,0.05)",
+                      borderWidth: 1,
+                      borderColor: active ? "rgba(20, 237, 158, 0.45)" : "rgba(255,255,255,0.08)",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: active ? "#14ed9e" : "#8e93a2",
+                        fontSize: 11,
+                        fontFamily: "Manrope_700Bold",
+                      }}
+                    >
+                      {preset.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <TextInput
+                value={simMerchant}
+                onChangeText={setSimMerchant}
+                placeholder="Merchant"
+                placeholderTextColor="#4a4d58"
+                style={{
+                  flex: 1.4,
+                  backgroundColor: "#15161d",
+                  color: "#fcfcfc",
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  fontSize: 12.5,
+                  fontFamily: "Manrope_600SemiBold",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.08)",
+                }}
+              />
+              <TextInput
+                value={simAmount}
+                onChangeText={setSimAmount}
+                placeholder="Rs."
+                placeholderTextColor="#4a4d58"
+                keyboardType="numeric"
+                style={{
+                  flex: 1,
+                  backgroundColor: "#15161d",
+                  color: "#fcfcfc",
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  fontSize: 12.5,
+                  fontFamily: "Manrope_600SemiBold",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.08)",
+                }}
+              />
+            </View>
+
+            <TouchableOpacity
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                paddingVertical: 11,
+                borderRadius: 12,
+                backgroundColor: "#14ed9e",
+              }}
+              onPress={handleSimulateGatewayCharge}
+              disabled={simLoading}
+              activeOpacity={0.85}
+            >
+              {simLoading ? (
+                <ActivityIndicator size="small" color="#0d0e12" />
+              ) : (
+                <>
+                  <ShieldCheck size={15} color="#0d0e12" />
+                  <Text style={{ color: "#0d0e12", fontSize: 12.5, fontFamily: "Manrope_800ExtraBold" }}>
+                    Simulate Card Charge
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            {simResult && (
+              <View
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  borderRadius: 10,
+                  backgroundColor: simResult.ok ? "rgba(20, 237, 158, 0.12)" : "rgba(255, 78, 131, 0.12)",
+                  borderWidth: 1,
+                  borderColor: simResult.ok ? "rgba(20, 237, 158, 0.35)" : "rgba(255, 78, 131, 0.35)",
+                }}
+              >
+                <Text
+                  style={{
+                    color: simResult.ok ? "#14ed9e" : "#ff4e83",
+                    fontSize: 12,
+                    fontFamily: "Manrope_700Bold",
+                    textAlign: "center",
+                  }}
+                >
+                  {simResult.text}
+                </Text>
+              </View>
+            )}
           </View>
         </Animated.View>
       )}
