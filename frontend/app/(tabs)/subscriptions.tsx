@@ -205,9 +205,25 @@ export default function SubscriptionsPage() {
           <View style={styles.emptyState}>
             <Text style={styles.emptyStateText}>
               {subscriptions.length === 0
-                ? "No card-integrated subscriptions yet. Switch to Not Integrated to activate one!"
+                ? "No active subscriptions yet. Fund your wallet and pick a platform under Discover to get started."
                 : "No subscriptions match this filter."}
             </Text>
+            {subscriptions.length === 0 && (
+              <TouchableOpacity
+                style={{
+                  marginTop: 14,
+                  backgroundColor: "#14ed9e",
+                  paddingHorizontal: 18,
+                  paddingVertical: 10,
+                  borderRadius: 12,
+                }}
+                onPress={() => setSegment("NOT_INTEGRATED")}
+              >
+                <Text style={{ color: "#0d0e12", fontSize: 13, fontFamily: "Manrope_800ExtraBold" }}>
+                  Browse Discover Platforms
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           <View style={styles.list}>

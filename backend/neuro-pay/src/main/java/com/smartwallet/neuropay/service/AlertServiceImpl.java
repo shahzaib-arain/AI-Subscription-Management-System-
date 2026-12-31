@@ -22,8 +22,6 @@ public class AlertServiceImpl implements AlertService {
     @Override
     @Transactional
     public ApiResponse<List<AlertResponse>> getUserAlerts(User user) {
-        detectionService.ensureDataForUser(user);
-
         List<AlertResponse> alerts = alertRepository
                 .findByUserIdOrderByCreatedAtDesc(user.getId())
                 .stream()

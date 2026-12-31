@@ -123,14 +123,14 @@ class SubscriptionServiceImplTest {
     }
 
     @Test
-    void getUserSubscriptions_runsDetectionAndBudgetCheck_beforeReturningTheList() {
+    void getUserSubscriptions_runsBudgetCheck_beforeReturningTheList() {
         Subscription subscription = subscriptionOwnedBy(owner);
         when(subscriptionRepository.findByUserIdOrderByNextPaymentDateAsc(owner.getId()))
                 .thenReturn(List.of(subscription));
 
         List<SubscriptionResponse> response = subscriptionService.getUserSubscriptions(owner).getData();
 
-        verify(detectionService).ensureDataForUser(owner);
+        verifyNoInteractions(detectionService);
         verify(budgetCapService).checkAndFlag(eq(owner), eq(List.of(subscription)));
         assertThat(response).hasSize(1);
         assertThat(response.get(0).getMerchantName()).isEqualTo("Netflix");

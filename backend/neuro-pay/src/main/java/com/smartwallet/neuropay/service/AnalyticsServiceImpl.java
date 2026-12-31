@@ -40,8 +40,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     @Override
     @Transactional
     public ApiResponse<SpendAnalyticsResponse> getSpendAnalytics(User user) {
-        detectionService.ensureDataForUser(user);
-
         List<Subscription> subscriptions = subscriptionRepository.findByUserIdOrderByNextPaymentDateAsc(user.getId());
         List<Transaction> transactions = transactionRepository.findByUserIdOrderByTransactionDateDesc(user.getId());
 

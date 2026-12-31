@@ -37,8 +37,6 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     @Transactional
     public ApiResponse<List<SubscriptionResponse>> getUserSubscriptions(User user) {
-        detectionService.ensureDataForUser(user);
-
         List<Subscription> subscriptions = subscriptionRepository.findByUserIdOrderByNextPaymentDateAsc(user.getId());
         budgetCapService.checkAndFlag(user, subscriptions);
 
